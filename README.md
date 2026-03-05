@@ -19,6 +19,8 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
   - Primary: **Essentia**
   - Fallback: **librosa**
 
+> **⚠️ Note:** This project is built to be run on a **Linux server**. While some components may work on other platforms, the backend infrastructure and audio processing tools are optimized for Linux environments.
+
 ---
 
 ## 📝 TODO List
