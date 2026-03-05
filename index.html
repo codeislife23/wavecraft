@@ -821,21 +821,29 @@
     </div>
     <div class="modal-body">
       <div class="field">
-        <label>Upload Track or Paste URL</label>
-        <input type="text" id="vibe-input" placeholder="Paste SoundCloud / YouTube URL, or upload below..."/>
+        <label>Upload Track</label>
+        <input type="text" id="vibe-input" placeholder="Optional notes (e.g. demo bounce, rough mix)"/>
       </div>
       <div class="field">
         <div class="upload-zone" style="padding:20px" onclick="document.getElementById('vibe-file').click()">
-          <div class="upload-text">Or drop audio file here</div>
-          <input type="file" id="vibe-file" accept="audio/*" style="display:none"/>
+          <div class="upload-text">Upload audio file (MP3, WAV, M4A, FLAC)</div>
+          <input type="file" id="vibe-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleVibeFile(this)"/>
         </div>
+        <div id="vibe-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
       </div>
       <button class="btn-primary btn-purple" onclick="generateVibeCheck()">
         <span id="vibe-btn">🎨 Analyze Vibe</span>
       </button>
+      <div id="vibe-metrics" style="display:none;margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+        <div style="font-size:11px;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Core Metrics</div>
+        <div id="vibe-metrics-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px;"></div>
+        <div id="vibe-notes" style="margin-top:10px;font-size:11px;color:var(--muted);"></div>
+      </div>
       <div id="vibe-tags-area" style="display:none;margin-top:20px;">
-        <div style="font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Suggested Tags</div>
+        <div style="font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Mood Tags</div>
         <div class="tags-output" id="vibe-tags"></div>
+        <div style="margin-top:16px;font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Genre Hints</div>
+        <div class="tags-output" id="vibe-genres"></div>
         <div style="margin-top:16px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">ENERGY LEVEL</div>
         <div style="margin-top:8px;background:var(--surface);border-radius:4px;height:6px;overflow:hidden;border:1px solid var(--border)">
           <div id="vibe-energy" style="height:100%;background:var(--accent3);width:0%;transition:width 1.2s ease;border-radius:4px;"></div>
@@ -938,44 +946,118 @@
   }
 
   // ── VIBE CHECK ──
-  const vibeData = [
-    { tags: ['Lo-fi', 'Chill', 'Rainy Day', 'Ambient', 'Late Night', 'Study Beats', 'Nostalgic'], energy: 32, label: '32% — Mellow & Relaxed' },
-    { tags: ['Trap', 'Dark', 'Aggressive', 'Hype', '808s', 'Melodic', 'Club Ready'], energy: 87, label: '87% — High Energy' },
-    { tags: ['Afrobeats', 'Dancehall', 'Feel-Good', 'Tropical', 'Summer', 'Party'], energy: 74, label: '74% — Upbeat & Groovy' },
-    { tags: ['Indie', 'Dreamy', 'Ethereal', 'Emotional', 'Soft Pop', 'Introspective'], energy: 48, label: '48% — Moderate & Emotive' },
-    { tags: ['House', 'Electronic', 'Dance', '4x4', 'Euphoric', 'Festival', 'Build-Up'], energy: 91, label: '91% — Peak Energy' },
-  ];
   const tagColors = ['#00e5a0','#7b61ff','#ff4d6d','#ffc738','#00cfff','#ff9900','#e040fb'];
+  let selectedVibeFile = null;
 
-  function generateVibeCheck() {
+  function handleVibeFile(input) {
+    const status = document.getElementById('vibe-status');
+    if (input.files && input.files[0]) {
+      selectedVibeFile = input.files[0];
+      status.textContent = `✓ File ready: ${selectedVibeFile.name}`;
+      status.style.color = 'var(--accent)';
+    }
+  }
+
+  function energyLabelFromScore(score) {
+    if (score >= 80) return `${score}% — Peak Energy`;
+    if (score >= 60) return `${score}% — Upbeat & Driving`;
+    if (score >= 40) return `${score}% — Balanced / Mid Energy`;
+    return `${score}% — Mellow & Relaxed`;
+  }
+
+  function renderConfidenceTags(container, items, keyName) {
+    container.innerHTML = '';
+    (items || []).forEach((item, i) => {
+      const label = item[keyName];
+      const confidence = Math.round((item.confidence || 0) * 100);
+      const span = document.createElement('span');
+      span.className = 'vibe-tag';
+      span.textContent = `${label} (${confidence}%)`;
+      const color = tagColors[i % tagColors.length];
+      span.style.background = color + '18';
+      span.style.border = '1px solid ' + color + '44';
+      span.style.color = color;
+      container.appendChild(span);
+    });
+  }
+
+  async function generateVibeCheck() {
     const btn = document.getElementById('vibe-btn');
+    const status = document.getElementById('vibe-status');
+    const tagsArea = document.getElementById('vibe-tags-area');
+    const metricsWrap = document.getElementById('vibe-metrics');
+
+    if (!selectedVibeFile) {
+      status.textContent = 'Please upload an audio file first (MP3, WAV, M4A, FLAC).';
+      status.style.color = 'var(--accent2)';
+      return;
+    }
+
+    const allowedExt = /\.(mp3|wav|m4a|flac)$/i.test(selectedVibeFile.name || '');
+    if (!allowedExt) {
+      status.textContent = 'Unsupported format. Please upload MP3, WAV, M4A, or FLAC.';
+      status.style.color = 'var(--accent2)';
+      return;
+    }
+
+    if (selectedVibeFile.size > 40 * 1024 * 1024) {
+      status.textContent = 'File too large. Please trim/export under 40MB for analysis.';
+      status.style.color = 'var(--accent2)';
+      return;
+    }
+
     btn.textContent = '⏳ Analyzing audio...';
-    setTimeout(() => {
-      btn.textContent = '🎨 Analyze Vibe';
-      const data = vibeData[Math.floor(Math.random() * vibeData.length)];
-      const tagsArea = document.getElementById('vibe-tags-area');
+    status.textContent = 'Uploading and extracting vibe features...';
+    status.style.color = 'var(--muted)';
+    tagsArea.style.display = 'none';
+    metricsWrap.style.display = 'none';
+
+    try {
+      const body = new FormData();
+      body.append('file', selectedVibeFile, selectedVibeFile.name);
+      body.append('input_notes', document.getElementById('vibe-input').value || '');
+
+      const resp = await fetch('/api/vibe-analyze', {
+        method: 'POST',
+        body,
+      });
+
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || data.guidance || 'Vibe analysis failed');
+      }
+
       const tagsEl = document.getElementById('vibe-tags');
+      const genresEl = document.getElementById('vibe-genres');
       const energyEl = document.getElementById('vibe-energy');
       const energyLabel = document.getElementById('vibe-energy-label');
-      tagsEl.innerHTML = '';
+      const metricsGrid = document.getElementById('vibe-metrics-grid');
+      const notesEl = document.getElementById('vibe-notes');
+
+      renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
+      renderConfidenceTags(genresEl, data.genre_hints, 'genre');
+
+      metricsGrid.innerHTML = `
+        <div><div style="font-size:11px;color:var(--muted);">BPM</div><div style="margin-top:3px;">${data.bpm ?? '-'} </div></div>
+        <div><div style="font-size:11px;color:var(--muted);">Key / Scale</div><div style="margin-top:3px;">${data.key || '-'} ${data.scale || ''}</div></div>
+        <div><div style="font-size:11px;color:var(--muted);">Backend</div><div style="margin-top:3px;text-transform:uppercase;">${data.analysis_backend || '-'}</div></div>
+      `;
+
+      const score = Number(data.energy_score || 0);
+      energyEl.style.width = `${score}%`;
+      energyLabel.textContent = energyLabelFromScore(score);
+
+      notesEl.textContent = data.notes || '';
+      metricsWrap.style.display = 'block';
       tagsArea.style.display = 'block';
-      data.tags.forEach((tag, i) => {
-        setTimeout(() => {
-          const span = document.createElement('span');
-          span.className = 'vibe-tag';
-          span.textContent = tag;
-          const color = tagColors[i % tagColors.length];
-          span.style.background = color + '18';
-          span.style.border = '1px solid ' + color + '44';
-          span.style.color = color;
-          tagsEl.appendChild(span);
-        }, i * 120);
-      });
-      setTimeout(() => {
-        energyEl.style.width = data.energy + '%';
-        energyLabel.textContent = data.label;
-      }, 300);
-    }, 1800);
+      status.textContent = `✓ Analysis complete (${data.analysis_backend}).`;
+      status.style.color = 'var(--accent3)';
+    } catch (err) {
+      status.textContent = `Analysis failed: ${err.message}`;
+      status.style.color = 'var(--accent2)';
+    } finally {
+      btn.textContent = '🎨 Analyze Vibe';
+    }
   }
 
   // ── SONG RECOGNITION ──

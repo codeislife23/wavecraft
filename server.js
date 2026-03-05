@@ -5,10 +5,36 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const FormData = require('form-data');
+const { spawn } = require('child_process');
 require('dotenv').config();
 
 const app = express();
-const upload = multer({ dest: path.join(__dirname, 'tmp_uploads') });
+const tmpUploadDir = path.join(__dirname, 'tmp_uploads');
+if (!fs.existsSync(tmpUploadDir)) {
+  fs.mkdirSync(tmpUploadDir, { recursive: true });
+}
+
+const allowedAudioExtensions = new Set(['.mp3', '.wav', '.m4a', '.flac']);
+const allowedAudioMimes = new Set([
+  'audio/mpeg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/flac',
+  'audio/x-flac',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/aac',
+]);
+
+const VIBE_MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+
+const upload = multer({
+  dest: tmpUploadDir,
+  limits: {
+    fileSize: VIBE_MAX_UPLOAD_BYTES,
+  },
+});
+
 const PORT = process.env.PORT || 8090;
 
 const ACR_HOST = process.env.ACR_HOST;
@@ -19,6 +45,74 @@ const ACR_BUCKET_NAME = process.env.ACR_BUCKET_NAME || '';
 app.use(express.static(__dirname));
 app.use(express.json());
 
+function isSupportedAudio(file) {
+  if (!file) return false;
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  const extOk = allowedAudioExtensions.has(ext);
+  const mimeOk = allowedAudioMimes.has((file.mimetype || '').toLowerCase());
+  return extOk || mimeOk;
+}
+
+function cleanupFile(filePath) {
+  if (!filePath) return;
+  fs.unlink(filePath, () => {});
+}
+
+function resolvePythonExecutable() {
+  if (process.env.VIBE_PYTHON_BIN) return process.env.VIBE_PYTHON_BIN;
+  return process.platform === 'win32' ? 'python' : 'python3';
+}
+
+function runVibeAnalysis(audioFilePath) {
+  return new Promise((resolve, reject) => {
+    const analyzerScript = path.join(__dirname, 'scripts', 'vibe_analyzer.py');
+    const pythonBin = resolvePythonExecutable();
+
+    const child = spawn(pythonBin, [analyzerScript, audioFilePath], {
+      cwd: __dirname,
+      windowsHide: true,
+    });
+
+    let stdout = '';
+    let stderr = '';
+
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+
+    child.on('error', (error) => {
+      reject(new Error(`Failed to run analyzer: ${error.message}`));
+    });
+
+    child.on('close', (code) => {
+      if (!stdout.trim()) {
+        reject(new Error(`Analyzer returned no output. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(stdout);
+      } catch (e) {
+        reject(new Error(`Analyzer returned invalid JSON. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      if (code !== 0 || !parsed.ok) {
+        const errorMsg = parsed.error || `Analysis failed with code ${code}`;
+        reject(new Error(`${errorMsg}${stderr ? ` | ${stderr}` : ''}`));
+        return;
+      }
+
+      resolve(parsed);
+    });
+  });
+}
+
 function buildAcrSignature({ accessKey, accessSecret, timestamp }) {
   const httpMethod = 'POST';
   const httpUri = '/v1/identify';
@@ -27,6 +121,62 @@ function buildAcrSignature({ accessKey, accessSecret, timestamp }) {
   const stringToSign = [httpMethod, httpUri, accessKey, dataType, signatureVersion, timestamp].join('\n');
   return crypto.createHmac('sha1', accessSecret).update(Buffer.from(stringToSign, 'utf-8')).digest('base64');
 }
+
+app.post('/api/vibe-analyze', upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Please upload an audio file to analyze.',
+        guidance: 'Supported formats: MP3, WAV, M4A, FLAC.',
+      });
+    }
+
+    if (!isSupportedAudio(req.file)) {
+      cleanupFile(req.file.path);
+      return res.status(400).json({
+        ok: false,
+        error: 'Unsupported file type.',
+        guidance: 'Use one of: .mp3, .wav, .m4a, .flac',
+      });
+    }
+
+    if (req.file.size > VIBE_MAX_UPLOAD_BYTES) {
+      cleanupFile(req.file.path);
+      return res.status(413).json({
+        ok: false,
+        error: 'File too large for vibe analysis.',
+        guidance: 'Please export or trim your file to under 40MB and try again.',
+      });
+    }
+
+    const analysis = await runVibeAnalysis(req.file.path);
+    cleanupFile(req.file.path);
+
+    return res.json({
+      ok: true,
+      bpm: analysis.bpm,
+      key: analysis.key,
+      scale: analysis.scale,
+      energy_score: analysis.energy_score,
+      mood_tags: analysis.mood_tags,
+      genre_hints: analysis.genre_hints,
+      analysis_backend: analysis.analysis_backend,
+      notes: analysis.notes,
+      file: {
+        name: req.file.originalname,
+        size_bytes: req.file.size,
+      },
+    });
+  } catch (err) {
+    cleanupFile(req.file?.path);
+    return res.status(500).json({
+      ok: false,
+      error: err.message || 'Vibe analysis failed.',
+      guidance: 'Verify Python env + dependencies, then retry with a short MP3/WAV sample.',
+    });
+  }
+});
 
 app.post('/api/recognize', upload.single('file'), async (req, res) => {
   try {
@@ -41,19 +191,17 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
     const filePath = req.file.path;
     const fileBuffer = fs.readFileSync(filePath);
     const hardCapBytes = 40 * 1024 * 1024;
-    const acrSampleCapBytes = 2 * 1024 * 1024; // keep request small for ACR identify reliability
+    const acrSampleCapBytes = 2 * 1024 * 1024;
 
     if (fileBuffer.length > hardCapBytes) {
-      fs.unlink(filePath, () => {});
+      cleanupFile(filePath);
       return res.status(413).json({
         ok: false,
-        error: 'File too large. Please upload an audio file under 40MB.'
+        error: 'File too large. Please upload an audio file under 40MB.',
       });
     }
 
-    const usedBuffer = fileBuffer.length > acrSampleCapBytes
-      ? fileBuffer.slice(0, acrSampleCapBytes)
-      : fileBuffer;
+    const usedBuffer = fileBuffer.length > acrSampleCapBytes ? fileBuffer.slice(0, acrSampleCapBytes) : fileBuffer;
     const wasTrimmed = usedBuffer.length !== fileBuffer.length;
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
@@ -66,7 +214,7 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
     const form = new FormData();
     form.append('sample', usedBuffer, {
       filename: req.file.originalname || 'upload.audio',
-      contentType: req.file.mimetype || 'application/octet-stream'
+      contentType: req.file.mimetype || 'application/octet-stream',
     });
     form.append('sample_bytes', usedBuffer.length.toString());
     form.append('access_key', ACR_ACCESS_KEY);
@@ -83,7 +231,7 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
       maxContentLength: Infinity,
     });
 
-    fs.unlink(filePath, () => {});
+    cleanupFile(filePath);
 
     const payload = resp.data;
     const statusCode = payload?.status?.code;
@@ -92,7 +240,7 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
       return res.status(404).json({
         ok: false,
         error: payload?.status?.msg || 'No match found',
-        provider: 'acrcloud'
+        provider: 'acrcloud',
       });
     }
 
@@ -123,13 +271,25 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
       },
     });
   } catch (err) {
-    if (req.file?.path) fs.unlink(req.file.path, () => {});
+    cleanupFile(req.file?.path);
     return res.status(500).json({
       ok: false,
       error: err.response?.data?.status?.msg || err.message || 'Recognition failed',
       provider: 'acrcloud',
     });
   }
+});
+
+app.use((err, req, res, next) => {
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({
+      ok: false,
+      error: 'Uploaded file exceeds max size.',
+      guidance: 'Please keep uploads under 40MB.',
+    });
+  }
+
+  return next(err);
 });
 
 app.listen(PORT, () => {

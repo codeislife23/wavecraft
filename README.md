@@ -2,93 +2,157 @@
 
 A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 
-![WAVECRAFT](https://img.shields.io/badge/Status-Beta%20v0.1-00e5a0?style=for-the-badge)
+![WAVECRAFT](https://img.shields.io/badge/Status-Beta%20v0.3-00e5a0?style=for-the-badge)
 
 ## 🎵 Features
 
-### 🎤 Stem Separator
-Isolate vocals, drums, bass, and instrumentals from any audio track using AI-powered source separation.
-- Supports MP3, WAV, FLAC
-- Multiple output formats
-- High-quality stem extraction
-
-### 📹 YouTube → MP3
-Convert any YouTube video to high-quality audio.
-- Multiple quality options (128-320kbps, WAV, AAC)
-- Metadata embedding
-- Thumbnail extraction
-
-### 🎨 Music Vibe Checker
-Analyze your track's mood and energy with AI-powered insights.
-- Genre detection
-- Mood tags
-- BPM analysis
-- Energy scoring
-
-### 🔍 Song Recognition
-Identify any song from audio snippets, uploads, or URLs.
-- Record audio snippets
-- Upload files
-- Paste streaming URLs
-- Instant platform links (Spotify, Apple Music, YouTube, SoundCloud)
+- **Stem Separator** (UI prototype)
+- **YouTube → MP3** (UI prototype)
+- **Music Vibe Checker** (**real backend integration**)
+- **Song Recognition** (ACRCloud-backed)
 
 ## 🚀 Tech Stack
 
-- **Frontend**: Pure HTML5, CSS3, JavaScript
-- **Design**: Custom design system with cyberpunk/producer aesthetics
-- **Typography**: Syne (headings) + DM Mono (body)
-- **Colors**: Dark mode optimized with accent colors
-- **Icons**: Custom SVG icons
-- **Animations**: CSS animations for smooth UX
-
-## 📁 Project Structure
-
-```
-wavecraft/
-├── index.html          # Single-file application
-└── README.md           # This file
-```
-
-## 🎨 Design Philosophy
-
-- **Bold & Distinctive**: Anti-generic, memorable aesthetics
-- **Producer-Focused**: Built for music creators
-- **Mobile-First**: Responsive design for all devices
-- **Performance**: Lightweight, fast loading
-- **Accessibility**: High contrast, readable typography
-
-## 🛠️ Usage
-
-Simply open `index.html` in any modern browser. No build process required!
-
-```bash
-open index.html
-# or
-python3 -m http.server 8000
-```
-
-## 📝 To-Do
-
-- [ ] Backend integration for actual audio processing
-- [ ] API connections for YouTube download
-- [ ] Implement real stem separation (Spleeter/Demucs)
-- [ ] Connect to song recognition APIs (Shazam/AudD)
-- [ ] User authentication & file management
-- [ ] Progressive Web App (PWA) conversion
-
-## 🎯 Future Enhancements
-
-- Batch processing
-- Cloud storage integration
-- Collaboration features
-- Audio effects & mastering tools
-- Playlist management
-- Social sharing
-
-## 📄 License
-
-All Rights Reserved © WAVECRAFT
+- Frontend: HTML/CSS/Vanilla JS (`index.html`)
+- Backend: Node.js + Express (`server.js`)
+- Audio analysis: Python (`scripts/vibe_analyzer.py`)
+  - Primary: **Essentia**
+  - Fallback: **librosa**
 
 ---
 
-**Built with 🚀 for the music production community**
+## ✅ Real Vibe Checker API
+
+### Endpoint
+
+`POST /api/vibe-analyze`
+
+### Request
+
+- `multipart/form-data`
+- field: `file` (required)
+- supported formats: `mp3`, `wav`, `m4a`, `flac`
+- max size: `40MB`
+
+### Response JSON
+
+```json
+{
+  "ok": true,
+  "bpm": 124.37,
+  "key": "A",
+  "scale": "minor",
+  "energy_score": 76,
+  "mood_tags": [
+    { "tag": "energetic", "confidence": 0.92 },
+    { "tag": "upbeat", "confidence": 0.88 }
+  ],
+  "genre_hints": [
+    { "genre": "edm/house", "confidence": 0.85 },
+    { "genre": "pop", "confidence": 0.63 }
+  ],
+  "analysis_backend": "essentia",
+  "notes": "Essentia analysis: ...",
+  "file": {
+    "name": "my-track.wav",
+    "size_bytes": 5234001
+  }
+}
+```
+
+`analysis_backend` is always either:
+- `essentia` (preferred)
+- `fallback` (librosa path used)
+
+---
+
+## 🛠 Local Setup (Essentia + Fallback)
+
+### 1) Node dependencies
+
+```powershell
+npm install
+```
+
+### 2) Python virtual environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+### 3) Install analysis dependencies
+
+Try Essentia first:
+
+```powershell
+pip install essentia librosa numpy
+```
+
+If Essentia install fails on your machine, keep fallback working:
+
+```powershell
+pip install librosa numpy
+```
+
+> The API will still run via fallback and explicitly return `analysis_backend: "fallback"`.
+
+### 4) Configure Python binary (optional)
+
+If your default `python` command is not the venv/python you want, set:
+
+```powershell
+$env:VIBE_PYTHON_BIN = "C:\full\path\to\python.exe"
+```
+
+### 5) Start backend
+
+```powershell
+npm start
+```
+
+App runs at: `http://localhost:8090`
+
+---
+
+## 🧪 Test the vibe API locally
+
+PowerShell:
+
+```powershell
+curl.exe -X POST "http://localhost:8090/api/vibe-analyze" -F "file=@C:\path\to\sample.wav"
+```
+
+You should get metrics including `bpm`, `key`, `scale`, `energy_score`, `mood_tags`, `genre_hints`, and `analysis_backend`.
+
+---
+
+## Input Validation Rules
+
+- Rejects missing file uploads (`400`)
+- Rejects unsupported formats (`400`)
+- Rejects oversized files >40MB (`413`) with actionable guidance
+
+---
+
+## Project Structure
+
+```text
+wavecraft/
+├── index.html
+├── server.js
+├── scripts/
+│   └── vibe_analyzer.py
+└── README.md
+```
+
+## Known limitations
+
+- `energy_score`, `mood_tags`, and `genre_hints` are heuristic proxies (not ground-truth classifiers).
+- Key estimation can be unstable for short/ambient/percussive-only clips.
+- Essentia installation can vary by OS/Python build; fallback is provided for reliability.
+
+---
+
+All Rights Reserved © WAVECRAFT
