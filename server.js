@@ -5,7 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const FormData = require('form-data');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
+const ytdl = require('ytdl-core');
+const ffmpegPath = require('ffmpeg-static');
+const ffmpeg = require('fluent-ffmpeg');
 require('dotenv').config();
 
 const app = express();
@@ -41,6 +44,10 @@ const ACR_HOST = process.env.ACR_HOST;
 const ACR_ACCESS_KEY = process.env.ACR_ACCESS_KEY;
 const ACR_ACCESS_SECRET = process.env.ACR_ACCESS_SECRET;
 const ACR_BUCKET_NAME = process.env.ACR_BUCKET_NAME || '';
+
+if (ffmpegPath) {
+  ffmpeg.setFfmpegPath(ffmpegPath);
+}
 
 app.use(express.static(__dirname));
 app.use(express.json());
@@ -122,6 +129,128 @@ function buildAcrSignature({ accessKey, accessSecret, timestamp }) {
   const stringToSign = [httpMethod, httpUri, accessKey, dataType, signatureVersion, timestamp].join('\n');
   return crypto.createHmac('sha1', accessSecret).update(Buffer.from(stringToSign, 'utf-8')).digest('base64');
 }
+
+function sanitizeFileName(name) {
+  return (name || 'audio')
+    .replace(/[^a-z0-9\-_ ]/gi, '')
+    .trim()
+    .replace(/\s+/g, '_')
+    .slice(0, 80) || 'audio';
+}
+
+function convertToMp3(inputPath, outputPath, bitrateKbps = '320') {
+  return new Promise((resolve, reject) => {
+    ffmpeg(inputPath)
+      .audioCodec('libmp3lame')
+      .audioBitrate(`${bitrateKbps}k`)
+      .format('mp3')
+      .on('end', resolve)
+      .on('error', reject)
+      .save(outputPath);
+  });
+}
+
+function downloadViaYtDlp(url, outDir, titleBase) {
+  const py = process.platform === 'win32'
+    ? 'C:\\Users\\User\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe'
+    : 'python3';
+
+  const outputTemplate = path.join(outDir, `${titleBase}_%(id)s.%(ext)s`);
+  const args = [
+    '-m',
+    'yt_dlp',
+    '--extract-audio',
+    '--audio-format',
+    'mp3',
+    '--audio-quality',
+    '0',
+    '--no-playlist',
+    '--ffmpeg-location',
+    ffmpegPath || '',
+    '-o',
+    outputTemplate,
+    url,
+  ];
+
+  const run = spawnSync(py, args, { cwd: outDir, encoding: 'utf-8' });
+  if (run.status !== 0) {
+    throw new Error((run.stderr || run.stdout || 'yt-dlp failed').trim());
+  }
+
+  const files = fs.readdirSync(outDir)
+    .filter((f) => f.startsWith(titleBase) && f.toLowerCase().endsWith('.mp3'))
+    .map((f) => path.join(outDir, f))
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+
+  if (!files.length) {
+    throw new Error('yt-dlp did not produce an MP3 output file.');
+  }
+
+  return files[0];
+}
+
+app.post('/api/ytmp3', async (req, res) => {
+  let sourcePath = null;
+  let outputPath = null;
+  try {
+    const url = (req.body?.url || '').trim();
+    const quality = (req.body?.quality || '320').toString();
+
+    if (!url) {
+      return res.status(400).json({ ok: false, error: 'Please provide a YouTube URL.' });
+    }
+
+    let videoId = 'youtube_audio';
+    try {
+      videoId = ytdl.getURLVideoID(url) || videoId;
+    } catch (_) {}
+
+    const title = sanitizeFileName(videoId);
+
+    sourcePath = path.join(tmpUploadDir, `${Date.now()}_${title}.webm`);
+    outputPath = path.join(tmpUploadDir, `${Date.now()}_${title}.mp3`);
+
+    try {
+      const info = await ytdl.getInfo(url);
+      const titleFromInfo = sanitizeFileName(info.videoDetails?.title || title);
+      sourcePath = path.join(tmpUploadDir, `${Date.now()}_${titleFromInfo}.webm`);
+      outputPath = path.join(tmpUploadDir, `${Date.now()}_${titleFromInfo}.mp3`);
+
+      await new Promise((resolve, reject) => {
+        const stream = ytdl.downloadFromInfo(info, { quality: 'highestaudio', filter: 'audioonly' });
+        const file = fs.createWriteStream(sourcePath);
+        stream.pipe(file);
+        stream.on('error', reject);
+        file.on('finish', resolve);
+        file.on('error', reject);
+      });
+
+      await convertToMp3(sourcePath, outputPath, /^\d+$/.test(quality) ? quality : '320');
+    } catch (primaryErr) {
+      cleanupFile(sourcePath);
+      cleanupFile(outputPath);
+      // Fallback: yt-dlp path (more resilient to YouTube signature changes)
+      const fallbackBase = `${Date.now()}_${title}`;
+      outputPath = downloadViaYtDlp(url, tmpUploadDir, fallbackBase);
+    }
+
+    res.download(outputPath, `${title}.mp3`, (err) => {
+      cleanupFile(sourcePath);
+      cleanupFile(outputPath);
+      if (err) {
+        console.error('Download error:', err.message);
+      }
+    });
+  } catch (err) {
+    cleanupFile(sourcePath);
+    cleanupFile(outputPath);
+    return res.status(500).json({
+      ok: false,
+      error: err.message || 'Failed to convert YouTube audio to MP3.',
+      guidance: 'Try another YouTube URL or retry in a few seconds.',
+    });
+  }
+});
 
 app.post('/api/vibe-analyze', upload.single('file'), async (req, res) => {
   try {
