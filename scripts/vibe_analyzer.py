@@ -124,6 +124,7 @@ def analyze_with_librosa(path):
         raise ValueError("Audio file appears empty.")
 
     tempo, _ = librosa.beat.beat_track(y=y, sr=sr)
+    tempo = float(np.atleast_1d(tempo)[0])
     rms = float(np.mean(librosa.feature.rms(y=y)))
     centroid = float(np.mean(librosa.feature.spectral_centroid(y=y, sr=sr)))
     chroma = librosa.feature.chroma_cqt(y=y, sr=sr)

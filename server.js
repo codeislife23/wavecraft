@@ -104,7 +104,8 @@ function runVibeAnalysis(audioFilePath) {
 
       if (code !== 0 || !parsed.ok) {
         const errorMsg = parsed.error || `Analysis failed with code ${code}`;
-        reject(new Error(`${errorMsg}${stderr ? ` | ${stderr}` : ''}`));
+        const details = parsed.details ? ` | details: ${JSON.stringify(parsed.details)}` : '';
+        reject(new Error(`${errorMsg}${details}${stderr ? ` | ${stderr}` : ''}`));
         return;
       }
 
