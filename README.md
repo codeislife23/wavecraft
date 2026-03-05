@@ -36,14 +36,17 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
   - Handle metadata extraction
   - Wire frontend to backend API
 
-- [x] **Music Vibe Checker Backend Integration** ✅
-  - Essentia-based audio analysis
+- [ ] **Music Vibe Checker Backend Integration**
+  - Integrate audio analysis library (Essentia/librosa)
   - BPM, key, scale detection
   - Mood tags and energy scoring
+  - Wire frontend to backend API
 
-- [x] **Song Recognition Backend Integration** ✅
-  - ACRCloud API integration
-  - Upload and URL-based recognition
+- [ ] **Song Recognition Backend Integration**
+  - Choose API (Shazam, ACRCloud, AudD)
+  - Implement recognition endpoint
+  - Handle audio upload and URL input
+  - Wire frontend to backend API
 
 ### Infrastructure & Hosting
 - [ ] **Find Server Requirements for Stem Separator**
