@@ -36,13 +36,13 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
   - Handle metadata extraction
   - Wire frontend to backend API
 
-- [ ] **Music Vibe Checker Backend Integration**
+- [ ] **Music Vibe Checker Backend Integration** 🚧 *in progress*
   - Integrate audio analysis library (Essentia/librosa)
   - BPM, key, scale detection
   - Mood tags and energy scoring
   - Wire frontend to backend API
 
-- [ ] **Song Recognition Backend Integration**
+- [ ] **Song Recognition Backend Integration** 🚧 *in progress*
   - Choose API (Shazam, ACRCloud, AudD)
   - Implement recognition endpoint
   - Handle audio upload and URL input
