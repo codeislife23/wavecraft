@@ -962,10 +962,10 @@
     { title: 'Levitating', artist: 'Dua Lipa' },
   ];
   const platforms = [
-    { name: '🟢 Spotify', color: '#1db954' },
-    { name: '🍎 Apple Music', color: '#fc3c44' },
-    { name: '🔴 YouTube Music', color: '#ff0000' },
-    { name: '☁️ SoundCloud', color: '#ff5500' },
+    { key: 'spotify', name: '🟢 Spotify' },
+    { key: 'apple_music', name: '🍎 Apple Music' },
+    { key: 'youtube', name: '🔴 YouTube' },
+    { key: 'soundcloud', name: '☁️ SoundCloud' },
   ];
 
   let selectedRecogFile = null;
@@ -985,7 +985,6 @@
     btn.textContent = '🔍 Processing audio...';
     status.style.color = 'var(--muted)';
 
-    // light real validation pass for uploaded files
     if (selectedRecogFile) {
       const allowed = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a'];
       const extAllowed = /\.(mp3|wav|flac|m4a)$/i.test(selectedRecogFile.name);
@@ -1002,36 +1001,48 @@
         btn.textContent = '🔍 Identify Song';
         return;
       }
-      status.textContent = `Loaded: ${selectedRecogFile.name} (${(selectedRecogFile.size / (1024 * 1024)).toFixed(2)} MB)`;
     }
 
-    setTimeout(() => {
+    try {
+      const body = new FormData();
+      if (selectedRecogFile) {
+        body.append('file', selectedRecogFile, selectedRecogFile.name);
+      } else if (url) {
+        body.append('url', url);
+      }
+
+      const resp = await fetch('/api/recognize', {
+        method: 'POST',
+        body,
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || 'Recognition failed');
+      }
+
       btn.textContent = '🔍 Identify Song';
-      const song = songs[Math.floor(Math.random() * songs.length)];
-      document.getElementById('recog-song').textContent = song.title;
-      document.getElementById('recog-artist').textContent = song.artist;
+      document.getElementById('recog-song').textContent = data.title || 'Unknown Title';
+      document.getElementById('recog-artist').textContent = data.artist || 'Unknown Artist';
+
       const linksEl = document.getElementById('platform-links');
       linksEl.innerHTML = '';
-      platforms.forEach((p, i) => {
-        setTimeout(() => {
-          const div = document.createElement('div');
-          div.className = 'platform-link';
-          div.innerHTML = `<span class="platform-name">${p.name}</span><a class="platform-open" href="#" onclick="return false">Open →</a>`;
-          linksEl.appendChild(div);
-        }, i * 150);
+      platforms.forEach((p) => {
+        const link = data.links?.[p.key];
+        if (!link) return;
+        const div = document.createElement('div');
+        div.className = 'platform-link';
+        div.innerHTML = `<span class="platform-name">${p.name}</span><a class="platform-open" href="${link}" target="_blank" rel="noopener">Open →</a>`;
+        linksEl.appendChild(div);
       });
+
       document.getElementById('recog-result').style.display = 'block';
-      if (selectedRecogFile) {
-        status.textContent = `Processed file: ${selectedRecogFile.name}`;
-        status.style.color = 'var(--accent4)';
-      } else if (recordedSnippetReady) {
-        status.textContent = 'Processed recorded snippet.';
-        status.style.color = 'var(--accent4)';
-      } else {
-        status.textContent = 'Processed URL input.';
-        status.style.color = 'var(--accent4)';
-      }
-    }, 1800);
+      status.textContent = selectedRecogFile ? `Processed file: ${selectedRecogFile.name}` : 'Processed URL input.';
+      status.style.color = 'var(--accent4)';
+    } catch (err) {
+      btn.textContent = '🔍 Identify Song';
+      status.textContent = `Recognition failed: ${err.message}`;
+      status.style.color = 'var(--accent2)';
+    }
   }
 
   function handleRecogFile(input) {
