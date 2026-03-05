@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>WAVECRAFT — Music Production Suite</title>
+<title>WAVECRAFT â€” Music Production Suite</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
 <style>
   :root {
@@ -30,7 +30,7 @@
     overflow-x: hidden;
   }
 
-  /* ── BACKGROUND GRID ── */
+  /* â”€â”€ BACKGROUND GRID â”€â”€ */
   body::before {
     content: '';
     position: fixed;
@@ -43,7 +43,7 @@
     z-index: 0;
   }
 
-  /* ── HEADER ── */
+  /* â”€â”€ HEADER â”€â”€ */
   header {
     position: relative;
     z-index: 10;
@@ -116,7 +116,7 @@
     background: rgba(255,255,255,0.02);
   }
 
-  /* ── HERO ── */
+  /* â”€â”€ HERO â”€â”€ */
   .hero {
     position: relative;
     z-index: 5;
@@ -150,7 +150,7 @@
     letter-spacing: 0.02em;
   }
 
-  /* ── WAVEFORM VISUALIZER ── */
+  /* â”€â”€ WAVEFORM VISUALIZER â”€â”€ */
   .waveform-bar {
     display: flex;
     align-items: center;
@@ -174,7 +174,7 @@
     50% { transform: scaleY(1); }
   }
 
-  /* ── TOOLS GRID ── */
+  /* â”€â”€ TOOLS GRID â”€â”€ */
   .tools-grid {
     position: relative;
     z-index: 5;
@@ -186,7 +186,7 @@
     padding: 0 20px;
   }
 
-  /* ── TOOL CARD ── */
+  /* â”€â”€ TOOL CARD â”€â”€ */
   .tool-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -359,7 +359,7 @@
     50% { opacity: 0.3; }
   }
 
-  /* ── MODAL OVERLAY ── */
+  /* â”€â”€ MODAL OVERLAY â”€â”€ */
   .modal-overlay {
     display: none;
     position: fixed;
@@ -420,7 +420,7 @@
 
   .modal-body { padding: 28px 32px 32px; }
 
-  /* ── FORM ELEMENTS ── */
+  /* â”€â”€ FORM ELEMENTS â”€â”€ */
   .field { margin-bottom: 20px; }
 
   .field label {
@@ -562,7 +562,7 @@
   }
   .platform-open:hover { color: var(--text); }
 
-  /* ── FOOTER ── */
+  /* â”€â”€ FOOTER â”€â”€ */
   footer {
     position: relative;
     z-index: 5;
@@ -574,7 +574,7 @@
     letter-spacing: 0.1em;
   }
 
-  /* ── RESPONSIVE ── */
+  /* â”€â”€ RESPONSIVE â”€â”€ */
   @media (max-width: 700px) {
     .tools-grid { grid-template-columns: 1fr; }
     header { padding: 16px 20px; }
@@ -614,7 +614,7 @@
     <div class="line1">Your Complete</div>
     <div class="line2">Music Toolkit.</div>
   </h1>
-  <p>Four powerful tools for producers, DJs, and music creators. Stem split, convert, identify, and vibe-check your tracks — all in one place.</p>
+  <p>Four powerful tools for producers, DJs, and music creators. Stem split, convert, identify, and vibe-check your tracks â€” all in one place.</p>
   <div class="waveform-bar" id="waveform"></div>
 </section>
 
@@ -623,7 +623,7 @@
 
   <!-- STEM SEPARATOR -->
   <div class="tool-card" id="tool-stem" data-tool="stem" onclick="openModal('stem')">
-    <div class="tool-number">01 — STEM SEPARATOR</div>
+    <div class="tool-number">01 â€” STEM SEPARATOR</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <path d="M9 18V5l12-2v13"/>
@@ -641,14 +641,14 @@
       <span class="feature-tag">MP3 / WAV / FLAC</span>
     </div>
     <div class="tool-cta">
-      <button class="tool-btn">Launch Tool →</button>
+      <button class="tool-btn">Launch Tool â†’</button>
       <span class="tool-status"><span class="status-dot"></span> Online</span>
     </div>
   </div>
 
   <!-- YOUTUBE TO MP3 -->
   <div class="tool-card" id="tool-ytmp3" data-tool="ytmp3" onclick="openModal('ytmp3')">
-    <div class="tool-number">02 — YT CONVERTER</div>
+    <div class="tool-number">02 â€” YT CONVERTER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-1.96C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.4 19.54C5.12 20 12 20 12 20s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
@@ -656,7 +656,7 @@
         <path d="M12 20v3M8 22l4 1 4-1" stroke-linecap="round"/>
       </svg>
     </div>
-    <div class="tool-name">YouTube → MP3</div>
+    <div class="tool-name">YouTube â†’ MP3</div>
     <div class="tool-desc">Paste any YouTube URL and instantly download the audio as high-quality MP3, WAV, or AAC.</div>
     <div class="tool-features">
       <span class="feature-tag">128kbps</span>
@@ -665,14 +665,14 @@
       <span class="feature-tag">Metadata</span>
     </div>
     <div class="tool-cta">
-      <button class="tool-btn">Launch Tool →</button>
+      <button class="tool-btn">Launch Tool â†’</button>
       <span class="tool-status"><span class="status-dot"></span> Online</span>
     </div>
   </div>
 
   <!-- VIBE CHECKER -->
   <div class="tool-card" id="tool-vibe" data-tool="vibe" onclick="openModal('vibe')">
-    <div class="tool-number">03 — VIBE CHECKER</div>
+    <div class="tool-number">03 â€” VIBE CHECKER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <circle cx="12" cy="12" r="10"/>
@@ -691,14 +691,14 @@
       <span class="feature-tag">Energy Score</span>
     </div>
     <div class="tool-cta">
-      <button class="tool-btn">Launch Tool →</button>
+      <button class="tool-btn">Launch Tool â†’</button>
       <span class="tool-status"><span class="status-dot"></span> Online</span>
     </div>
   </div>
 
   <!-- SONG RECOGNITION -->
   <div class="tool-card" id="tool-recog" data-tool="recog" onclick="openModal('recog')">
-    <div class="tool-number">04 — SONG FINDER</div>
+    <div class="tool-number">04 â€” SONG FINDER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <circle cx="11" cy="11" r="8"/>
@@ -716,7 +716,7 @@
       <span class="feature-tag">SoundCloud</span>
     </div>
     <div class="tool-cta">
-      <button class="tool-btn">Launch Tool →</button>
+      <button class="tool-btn">Launch Tool â†’</button>
       <span class="tool-status"><span class="status-dot"></span> Online</span>
     </div>
   </div>
@@ -725,25 +725,25 @@
 
 <!-- FOOTER -->
 <footer>
-  WAVECRAFT — MUSIC PRODUCTION SUITE &nbsp;·&nbsp; <a href="blog/index.html" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);">Blog</a> &nbsp;·&nbsp; ALL RIGHTS RESERVED
+  WAVECRAFT â€” MUSIC PRODUCTION SUITE &nbsp;Â·&nbsp; <a href="blog/index.html" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);">Blog</a> &nbsp;Â·&nbsp; ALL RIGHTS RESERVED
 </footer>
 
-<!-- ════════════ MODALS ════════════ -->
+<!-- â•â•â•â•â•â•â•â•â•â•â•â• MODALS â•â•â•â•â•â•â•â•â•â•â•â• -->
 
 <!-- STEM SEPARATOR MODAL -->
 <div class="modal-overlay" id="modal-stem">
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" style="color:var(--accent)">Stem Separator</div>
-      <button class="modal-close" onclick="closeModal('stem')">×</button>
+      <button class="modal-close" onclick="closeModal('stem')">Ã—</button>
     </div>
     <div class="modal-body">
       <div class="field">
         <label>Upload Audio File</label>
         <div class="upload-zone" onclick="document.getElementById('stem-file').click()">
-          <div class="upload-icon">🎵</div>
+          <div class="upload-icon">ðŸŽµ</div>
           <div class="upload-text">Click to upload or drag & drop</div>
-          <div class="upload-sub">MP3, WAV, FLAC — up to 100MB</div>
+          <div class="upload-sub">MP3, WAV, FLAC â€” up to 100MB</div>
           <input type="file" id="stem-file" accept="audio/*" style="display:none" onchange="handleStemFile(this)"/>
         </div>
         <div id="stem-filename" style="font-size:12px;color:var(--accent);margin-top:8px;"></div>
@@ -751,10 +751,10 @@
       <div class="field">
         <label>Select Stems to Isolate</label>
         <div class="stems-grid">
-          <label class="stem-option"><input type="checkbox" checked> 🎤 Vocals</label>
-          <label class="stem-option"><input type="checkbox" checked> 🥁 Drums</label>
-          <label class="stem-option"><input type="checkbox"> 🎸 Bass</label>
-          <label class="stem-option"><input type="checkbox"> 🎹 Melody / Other</label>
+          <label class="stem-option"><input type="checkbox" checked> ðŸŽ¤ Vocals</label>
+          <label class="stem-option"><input type="checkbox" checked> ðŸ¥ Drums</label>
+          <label class="stem-option"><input type="checkbox"> ðŸŽ¸ Bass</label>
+          <label class="stem-option"><input type="checkbox"> ðŸŽ¹ Melody / Other</label>
         </div>
       </div>
       <div class="field">
@@ -766,19 +766,19 @@
         </select>
       </div>
       <button class="btn-primary btn-green" onclick="simulateProcess('stem-btn', 'Separating stems...', 'Stems ready! Download links would appear here.')">
-        <span id="stem-btn">⚡ Separate Stems</span>
+        <span id="stem-btn">âš¡ Separate Stems</span>
       </button>
       <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
     </div>
   </div>
 </div>
 
-<!-- YT → MP3 MODAL -->
+<!-- YT â†’ MP3 MODAL -->
 <div class="modal-overlay" id="modal-ytmp3">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title" style="color:var(--accent2)">YouTube → MP3</div>
-      <button class="modal-close" onclick="closeModal('ytmp3')">×</button>
+      <div class="modal-title" style="color:var(--accent2)">YouTube â†’ MP3</div>
+      <button class="modal-close" onclick="closeModal('ytmp3')">Ã—</button>
     </div>
     <div class="modal-body">
       <div class="field">
@@ -788,24 +788,24 @@
       <div class="field">
         <label>Output Quality</label>
         <select id="yt-quality">
-          <option value="320">MP3 — 320kbps (High Quality)</option>
-          <option value="192">MP3 — 192kbps (Standard)</option>
-          <option value="128">MP3 — 128kbps (Compressed)</option>
-          <option value="wav">WAV — Lossless</option>
-          <option value="aac">AAC — 256kbps</option>
+          <option value="320">MP3 â€” 320kbps (High Quality)</option>
+          <option value="192">MP3 â€” 192kbps (Standard)</option>
+          <option value="128">MP3 â€” 128kbps (Compressed)</option>
+          <option value="wav">WAV â€” Lossless</option>
+          <option value="aac">AAC â€” 256kbps</option>
         </select>
       </div>
       <div class="field">
         <label>Options</label>
         <div class="stems-grid">
-          <label class="stem-option"><input type="checkbox" checked> 📄 Embed Metadata</label>
-          <label class="stem-option"><input type="checkbox" checked> 🖼️ Embed Thumbnail</label>
-          <label class="stem-option"><input type="checkbox"> ✂️ Trim Audio</label>
-          <label class="stem-option"><input type="checkbox"> 📝 Download Lyrics</label>
+          <label class="stem-option"><input type="checkbox" checked> ðŸ“„ Embed Metadata</label>
+          <label class="stem-option"><input type="checkbox" checked> ðŸ–¼ï¸ Embed Thumbnail</label>
+          <label class="stem-option"><input type="checkbox"> âœ‚ï¸ Trim Audio</label>
+          <label class="stem-option"><input type="checkbox"> ðŸ“ Download Lyrics</label>
         </div>
       </div>
-      <button class="btn-primary btn-red" onclick="simulateProcess('yt-btn', 'Fetching audio...', '✅ Download ready! File saved to your downloads.')">
-        <span id="yt-btn">⬇️ Convert & Download</span>
+      <button class="btn-primary btn-red" onclick="simulateProcess('yt-btn', 'Fetching audio...', 'âœ… Download ready! File saved to your downloads.')">
+        <span id="yt-btn">â¬‡ï¸ Convert & Download</span>
       </button>
       <div id="yt-result" style="margin-top:14px;font-size:12px;color:var(--accent2);"></div>
     </div>
@@ -817,13 +817,9 @@
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" style="color:var(--accent3)">Music Vibe Checker</div>
-      <button class="modal-close" onclick="closeModal('vibe')">×</button>
+      <button class="modal-close" onclick="closeModal('vibe')">Ã—</button>
     </div>
     <div class="modal-body">
-      <div class="field">
-        <label>Upload Track</label>
-        <input type="text" id="vibe-input" placeholder="Optional notes (e.g. demo bounce, rough mix)"/>
-      </div>
       <div class="field">
         <div class="upload-zone" style="padding:20px" onclick="document.getElementById('vibe-file').click()">
           <div class="upload-text">Upload audio file (MP3, WAV, M4A, FLAC)</div>
@@ -832,12 +828,11 @@
         <div id="vibe-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
       </div>
       <button class="btn-primary btn-purple" onclick="generateVibeCheck()">
-        <span id="vibe-btn">🎨 Analyze Vibe</span>
+        <span id="vibe-btn">Analyze Vibe</span>
       </button>
       <div id="vibe-metrics" style="display:none;margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
         <div style="font-size:11px;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Core Metrics</div>
         <div id="vibe-metrics-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px;"></div>
-        <div id="vibe-notes" style="margin-top:10px;font-size:11px;color:var(--muted);"></div>
       </div>
       <div id="vibe-tags-area" style="display:none;margin-top:20px;">
         <div style="font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Mood Tags</div>
@@ -859,17 +854,17 @@
   <div class="modal">
     <div class="modal-header">
       <div class="modal-title" style="color:var(--accent4)">Song Recognition</div>
-      <button class="modal-close" onclick="closeModal('recog')">×</button>
+      <button class="modal-close" onclick="closeModal('recog')">Ã—</button>
     </div>
     <div class="modal-body">
       <div class="field">
         <label>Identify a Song</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
           <button onclick="startRecording()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;transition:border-color 0.2s;" id="rec-btn">
-            🎙️ Record Snippet
+            ðŸŽ™ï¸ Record Snippet
           </button>
           <button onclick="document.getElementById('recog-file').click()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;">
-            📁 Upload Audio
+            ðŸ“ Upload Audio
           </button>
         </div>
         <input type="file" id="recog-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleRecogFile(this)"/>
@@ -877,7 +872,7 @@
         <div id="recog-file-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
       </div>
       <button class="btn-primary btn-yellow" onclick="recognizeSong()">
-        <span id="recog-btn">🔍 Identify Song</span>
+        <span id="recog-btn">Identify Song</span>
       </button>
 
       <div id="recog-result" style="display:none;margin-top:20px;">
@@ -894,7 +889,7 @@
 </div>
 
 <script>
-  // ── WAVEFORM BARS ──
+  // â”€â”€ WAVEFORM BARS â”€â”€
   const waveformEl = document.getElementById('waveform');
   const barCount = 48;
   const heights = [20,30,45,60,80,90,70,50,35,25,40,65,85,100,90,75,60,45,55,70,85,95,80,60,45,55,70,85,95,80,60,45,30,40,60,75,90,80,65,50,38,55,70,80,90,75,55,35];
@@ -906,7 +901,7 @@
     waveformEl.appendChild(bar);
   });
 
-  // ── MODAL LOGIC ──
+  // â”€â”€ MODAL LOGIC â”€â”€
   function openModal(id) {
     document.getElementById('modal-' + id).classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -924,28 +919,28 @@
     });
   });
 
-  // ── STEM FILE HANDLER ──
+  // â”€â”€ STEM FILE HANDLER â”€â”€
   function handleStemFile(input) {
     if (input.files[0]) {
-      document.getElementById('stem-filename').textContent = '✓ ' + input.files[0].name;
+      document.getElementById('stem-filename').textContent = 'âœ“ ' + input.files[0].name;
     }
   }
 
-  // ── SIMULATE PROCESSING ──
+  // â”€â”€ SIMULATE PROCESSING â”€â”€
   function simulateProcess(btnId, loadingText, doneText) {
     const btn = document.getElementById(btnId);
     const resultId = btnId.replace('-btn', '-result');
     const result = document.getElementById(resultId);
-    btn.textContent = '⏳ ' + loadingText;
+    btn.textContent = 'â³ ' + loadingText;
     if (result) result.textContent = '';
     setTimeout(() => {
-      btn.textContent = doneText.includes('✅') ? '✅ Done!' : '✅ Complete!';
+      btn.textContent = doneText.includes('âœ…') ? 'âœ… Done!' : 'âœ… Complete!';
       if (result) result.textContent = doneText;
-      setTimeout(() => { btn.textContent = btn.textContent.includes('Download') ? '⬇️ Convert & Download' : '⚡ Separate Stems'; }, 4000);
+      setTimeout(() => { btn.textContent = btn.textContent.includes('Download') ? 'â¬‡ï¸ Convert & Download' : 'âš¡ Separate Stems'; }, 4000);
     }, 2200);
   }
 
-  // ── VIBE CHECK ──
+  // â”€â”€ VIBE CHECK â”€â”€
   const tagColors = ['#00e5a0','#7b61ff','#ff4d6d','#ffc738','#00cfff','#ff9900','#e040fb'];
   let selectedVibeFile = null;
 
@@ -953,16 +948,16 @@
     const status = document.getElementById('vibe-status');
     if (input.files && input.files[0]) {
       selectedVibeFile = input.files[0];
-      status.textContent = `✓ File ready: ${selectedVibeFile.name}`;
+      status.textContent = `âœ“ File ready: ${selectedVibeFile.name}`;
       status.style.color = 'var(--accent)';
     }
   }
 
   function energyLabelFromScore(score) {
-    if (score >= 80) return `${score}% — Peak Energy`;
-    if (score >= 60) return `${score}% — Upbeat & Driving`;
-    if (score >= 40) return `${score}% — Balanced / Mid Energy`;
-    return `${score}% — Mellow & Relaxed`;
+    if (score >= 80) return `${score}% â€” Peak Energy`;
+    if (score >= 60) return `${score}% â€” Upbeat & Driving`;
+    if (score >= 40) return `${score}% â€” Balanced / Mid Energy`;
+    return `${score}% â€” Mellow & Relaxed`;
   }
 
   function renderConfidenceTags(container, items, keyName) {
@@ -1006,7 +1001,7 @@
       return;
     }
 
-    btn.textContent = '⏳ Analyzing audio...';
+    btn.textContent = 'â³ Analyzing audio...';
     status.textContent = 'Uploading and extracting vibe features...';
     status.style.color = 'var(--muted)';
     tagsArea.style.display = 'none';
@@ -1015,7 +1010,6 @@
     try {
       const body = new FormData();
       body.append('file', selectedVibeFile, selectedVibeFile.name);
-      body.append('input_notes', document.getElementById('vibe-input').value || '');
 
       const resp = await fetch('/api/vibe-analyze', {
         method: 'POST',
@@ -1032,7 +1026,6 @@
       const energyEl = document.getElementById('vibe-energy');
       const energyLabel = document.getElementById('vibe-energy-label');
       const metricsGrid = document.getElementById('vibe-metrics-grid');
-      const notesEl = document.getElementById('vibe-notes');
 
       renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
       renderConfidenceTags(genresEl, data.genre_hints, 'genre');
@@ -1040,27 +1033,25 @@
       metricsGrid.innerHTML = `
         <div><div style="font-size:11px;color:var(--muted);">BPM</div><div style="margin-top:3px;">${data.bpm ?? '-'} </div></div>
         <div><div style="font-size:11px;color:var(--muted);">Key / Scale</div><div style="margin-top:3px;">${data.key || '-'} ${data.scale || ''}</div></div>
-        <div><div style="font-size:11px;color:var(--muted);">Backend</div><div style="margin-top:3px;text-transform:uppercase;">${data.analysis_backend || '-'}</div></div>
+        <div><div style="font-size:11px;color:var(--muted);">Energy</div><div style="margin-top:3px;">${score}%</div></div>
       `;
 
       const score = Number(data.energy_score || 0);
       energyEl.style.width = `${score}%`;
       energyLabel.textContent = energyLabelFromScore(score);
-
-      notesEl.textContent = data.notes || '';
       metricsWrap.style.display = 'block';
       tagsArea.style.display = 'block';
-      status.textContent = `✓ Analysis complete (${data.analysis_backend}).`;
+      status.textContent = 'Analysis complete.';
       status.style.color = 'var(--accent3)';
     } catch (err) {
       status.textContent = `Analysis failed: ${err.message}`;
       status.style.color = 'var(--accent2)';
     } finally {
-      btn.textContent = '🎨 Analyze Vibe';
+      btn.textContent = 'Analyze Vibe';
     }
   }
 
-  // ── SONG RECOGNITION ──
+  // â”€â”€ SONG RECOGNITION â”€â”€
   const songs = [
     { title: 'HUMBLE.', artist: 'Kendrick Lamar' },
     { title: 'Blinding Lights', artist: 'The Weeknd' },
@@ -1070,10 +1061,10 @@
     { title: 'Levitating', artist: 'Dua Lipa' },
   ];
   const platforms = [
-    { key: 'spotify', name: '🟢 Spotify' },
-    { key: 'apple_music', name: '🍎 Apple Music' },
-    { key: 'youtube', name: '🔴 YouTube' },
-    { key: 'soundcloud', name: '☁️ SoundCloud' },
+    { key: 'spotify', name: 'Spotify' },
+    { key: 'apple_music', name: 'Apple Music' },
+    { key: 'youtube', name: 'YouTube' },
+    { key: 'soundcloud', name: 'SoundCloud' },
   ];
 
   let selectedRecogFile = null;
@@ -1090,7 +1081,7 @@
       return;
     }
 
-    btn.textContent = '🔍 Processing audio...';
+    btn.textContent = 'Processing audio...';
     status.style.color = 'var(--muted)';
 
     if (selectedRecogFile) {
@@ -1100,13 +1091,13 @@
       if (!extAllowed && !mimeAllowed) {
         status.textContent = 'Unsupported file format. Please use MP3, WAV, FLAC, or M4A.';
         status.style.color = 'var(--accent2)';
-        btn.textContent = '🔍 Identify Song';
+        btn.textContent = 'Identify Song';
         return;
       }
       if (selectedRecogFile.size > 100 * 1024 * 1024) {
         status.textContent = 'File is too large. Max supported size is 100MB.';
         status.style.color = 'var(--accent2)';
-        btn.textContent = '🔍 Identify Song';
+        btn.textContent = 'Identify Song';
         return;
       }
     }
@@ -1124,11 +1115,19 @@
         body,
       });
       const data = await resp.json();
+
       if (!resp.ok || !data.ok) {
+        if (resp.status === 404) {
+          document.getElementById('recog-result').style.display = 'none';
+          status.textContent = 'No exact match found. Try a 10-20 second clean chorus clip.';
+          status.style.color = 'var(--accent4)';
+          btn.textContent = 'Identify Song';
+          return;
+        }
         throw new Error(data.error || 'Recognition failed');
       }
 
-      btn.textContent = '🔍 Identify Song';
+      btn.textContent = 'Identify Song';
       document.getElementById('recog-song').textContent = data.title || 'Unknown Title';
       document.getElementById('recog-artist').textContent = data.artist || 'Unknown Artist';
 
@@ -1147,7 +1146,7 @@
       status.textContent = selectedRecogFile ? `Processed file: ${selectedRecogFile.name}` : 'Processed URL input.';
       status.style.color = 'var(--accent4)';
     } catch (err) {
-      btn.textContent = '🔍 Identify Song';
+      btn.textContent = 'Identify Song';
       status.textContent = `Recognition failed: ${err.message}`;
       status.style.color = 'var(--accent2)';
     }
@@ -1159,7 +1158,7 @@
       selectedRecogFile = input.files[0];
       recordedSnippetReady = false;
       document.getElementById('recog-url').value = '';
-      status.textContent = `✓ File ready: ${selectedRecogFile.name}`;
+      status.textContent = `File ready: ${selectedRecogFile.name}`;
       status.style.color = 'var(--accent)';
     }
   }
@@ -1172,7 +1171,7 @@
       recording = true;
       btn.style.borderColor = 'var(--accent2)';
       btn.style.color = 'var(--accent2)';
-      btn.textContent = '⏹️ Stop Recording';
+      btn.textContent = 'Stop Recording';
       status.textContent = 'Recording snippet...';
       status.style.color = 'var(--accent2)';
     } else {
@@ -1183,12 +1182,16 @@
       document.getElementById('recog-url').value = '';
       btn.style.borderColor = '';
       btn.style.color = '';
-      btn.textContent = '✓ Snippet captured';
-      status.textContent = '✓ Snippet ready for recognition.';
+      btn.textContent = 'Snippet captured';
+      status.textContent = 'Snippet ready for recognition.';
       status.style.color = 'var(--accent)';
-      setTimeout(() => { btn.textContent = '🎙️ Record Snippet'; }, 2000);
+      setTimeout(() => { btn.textContent = 'Record Snippet'; }, 2000);
     }
   }
 </script>
 </body>
 </html>
+
+
+
+
