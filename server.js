@@ -150,10 +150,14 @@ function convertToMp3(inputPath, outputPath, bitrateKbps = '320') {
   });
 }
 
-function downloadViaYtDlp(url, outDir, titleBase) {
-  const py = process.platform === 'win32'
+function getPythonBin() {
+  return process.platform === 'win32'
     ? 'C:\\Users\\User\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe'
     : 'python3';
+}
+
+function downloadViaYtDlp(url, outDir, titleBase) {
+  const py = getPythonBin();
 
   const outputTemplate = path.join(outDir, `${titleBase}_%(id)s.%(ext)s`);
   const args = [
@@ -188,6 +192,50 @@ function downloadViaYtDlp(url, outDir, titleBase) {
 
   return files[0];
 }
+
+function getYtPreviewViaYtDlp(url) {
+  const py = getPythonBin();
+  const args = ['-m', 'yt_dlp', '--dump-single-json', '--skip-download', '--no-playlist', url];
+  const run = spawnSync(py, args, { encoding: 'utf-8' });
+  if (run.status !== 0) {
+    throw new Error((run.stderr || run.stdout || 'yt-dlp metadata failed').trim());
+  }
+  const info = JSON.parse(run.stdout);
+  return {
+    title: info.title || 'Unknown title',
+    thumbnail: info.thumbnail || null,
+    channel: info.uploader || info.channel || '',
+    duration: info.duration || null,
+    videoId: info.id || null,
+  };
+}
+
+app.post('/api/ytmp3/preview', async (req, res) => {
+  try {
+    const url = (req.body?.url || '').trim();
+    if (!url) {
+      return res.status(400).json({ ok: false, error: 'Please provide a YouTube URL.' });
+    }
+
+    let preview = null;
+    try {
+      const info = await ytdl.getBasicInfo(url);
+      preview = {
+        title: info.videoDetails?.title || 'Unknown title',
+        thumbnail: info.videoDetails?.thumbnails?.slice(-1)?.[0]?.url || null,
+        channel: info.videoDetails?.author?.name || '',
+        duration: Number(info.videoDetails?.lengthSeconds || 0) || null,
+        videoId: info.videoDetails?.videoId || null,
+      };
+    } catch (_) {
+      preview = getYtPreviewViaYtDlp(url);
+    }
+
+    return res.json({ ok: true, ...preview });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'Could not fetch video info.' });
+  }
+});
 
 app.post('/api/ytmp3', async (req, res) => {
   let sourcePath = null;

@@ -783,7 +783,14 @@
  <div class="modal-body">
  <div class="field">
  <label>YouTube URL</label>
- <input type="url" id="yt-url" placeholder="https://youtube.com/watch?v=..."/>
+ <input type="url" id="yt-url" placeholder="https://youtube.com/watch?v=..." onblur="loadYouTubePreview()"/>
+ <div id="yt-preview" style="display:none;margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;gap:10px;align-items:center;">
+   <img id="yt-thumb" alt="YouTube thumbnail" style="width:120px;height:68px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" />
+   <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
+     <div id="yt-title" style="font-size:13px;color:var(--text);font-weight:600;line-height:1.3;"></div>
+     <div id="yt-channel" style="font-size:11px;color:var(--muted);"></div>
+   </div>
+ </div>
  </div>
  <div class="field">
  <label>Output Quality</label>
@@ -791,8 +798,6 @@
  <option value="320">MP3 - 320kbps (High Quality)</option>
  <option value="192">MP3 - 192kbps (Standard)</option>
  <option value="128">MP3 - 128kbps (Compressed)</option>
- <option value="wav">WAV - Lossless</option>
- <option value="aac">AAC - 256kbps</option>
  </select>
  </div>
  <div class="field">
@@ -942,6 +947,48 @@
  }, 2200);
  }
 
+ let ytPreviewLoadedFor = '';
+
+ async function loadYouTubePreview() {
+   const url = (document.getElementById('yt-url').value || '').trim();
+   const preview = document.getElementById('yt-preview');
+   const titleEl = document.getElementById('yt-title');
+   const channelEl = document.getElementById('yt-channel');
+   const thumbEl = document.getElementById('yt-thumb');
+   const result = document.getElementById('yt-result');
+
+   if (!url) {
+     preview.style.display = 'none';
+     ytPreviewLoadedFor = '';
+     return;
+   }
+
+   if (url === ytPreviewLoadedFor) return;
+
+   result.textContent = 'Checking video info...';
+
+   try {
+     const resp = await fetch('/api/ytmp3/preview', {
+       method: 'POST',
+       headers: { 'Content-Type': 'application/json' },
+       body: JSON.stringify({ url })
+     });
+     const data = await resp.json();
+     if (!resp.ok || !data.ok) throw new Error(data.error || 'Could not load video details.');
+
+     titleEl.textContent = data.title || 'Unknown title';
+     channelEl.textContent = data.channel ? `Channel: ${data.channel}` : '';
+     if (data.thumbnail) thumbEl.src = data.thumbnail;
+     preview.style.display = 'flex';
+     ytPreviewLoadedFor = url;
+     result.textContent = 'Video found. Ready to convert.';
+   } catch (e) {
+     preview.style.display = 'none';
+     ytPreviewLoadedFor = '';
+     result.textContent = `Could not read this link: ${e.message}`;
+   }
+ }
+
  async function convertYouTubeToMp3() {
    const url = (document.getElementById('yt-url').value || '').trim();
    const quality = (document.getElementById('yt-quality').value || '320').replace(/[^\d]/g, '') || '320';
@@ -951,6 +998,10 @@
    if (!url) {
      result.textContent = 'Please paste a YouTube URL first.';
      return;
+   }
+
+   if (ytPreviewLoadedFor !== url) {
+     await loadYouTubePreview();
    }
 
    btn.textContent = 'Converting...';
@@ -976,7 +1027,10 @@
      const dlUrl = window.URL.createObjectURL(blob);
      const a = document.createElement('a');
      a.href = dlUrl;
-     a.download = 'youtube_audio.mp3';
+     const cd = resp.headers.get('content-disposition') || '';
+     const match = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+     const fileName = decodeURIComponent((match && (match[1] || match[2])) || 'youtube_audio.mp3');
+     a.download = fileName;
      document.body.appendChild(a);
      a.click();
      a.remove();
