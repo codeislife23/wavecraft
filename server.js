@@ -254,6 +254,7 @@ app.post('/api/ytmp3', async (req, res) => {
     } catch (_) {}
 
     const title = sanitizeFileName(videoId);
+    let downloadName = title;
 
     sourcePath = path.join(tmpUploadDir, `${Date.now()}_${title}.webm`);
     outputPath = path.join(tmpUploadDir, `${Date.now()}_${title}.mp3`);
@@ -261,6 +262,7 @@ app.post('/api/ytmp3', async (req, res) => {
     try {
       const info = await ytdl.getInfo(url);
       const titleFromInfo = sanitizeFileName(info.videoDetails?.title || title);
+      downloadName = titleFromInfo;
       sourcePath = path.join(tmpUploadDir, `${Date.now()}_${titleFromInfo}.webm`);
       outputPath = path.join(tmpUploadDir, `${Date.now()}_${titleFromInfo}.mp3`);
 
@@ -280,9 +282,11 @@ app.post('/api/ytmp3', async (req, res) => {
       // Fallback: yt-dlp path (more resilient to YouTube signature changes)
       const fallbackBase = `${Date.now()}_${title}`;
       outputPath = downloadViaYtDlp(url, tmpUploadDir, fallbackBase);
+      const finalName = path.basename(outputPath, path.extname(outputPath));
+      downloadName = sanitizeFileName(finalName.replace(/^\d+_/, '')) || title;
     }
 
-    res.download(outputPath, `${title}.mp3`, (err) => {
+    res.download(outputPath, `${downloadName}.mp3`, (err) => {
       cleanupFile(sourcePath);
       cleanupFile(outputPath);
       if (err) {
