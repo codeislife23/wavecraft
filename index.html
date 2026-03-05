@@ -838,8 +838,9 @@
             📁 Upload Audio
           </button>
         </div>
-        <input type="file" id="recog-file" accept="audio/*" style="display:none" onchange="handleRecogFile(this)"/>
+        <input type="file" id="recog-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleRecogFile(this)"/>
         <input type="text" id="recog-url" placeholder="Or paste a YouTube / SoundCloud URL..." style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:13px;padding:12px 14px;outline:none;"/>
+        <div id="recog-file-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
       </div>
       <button class="btn-primary btn-yellow" onclick="recognizeSong()">
         <span id="recog-btn">🔍 Identify Song</span>
@@ -967,9 +968,43 @@
     { name: '☁️ SoundCloud', color: '#ff5500' },
   ];
 
-  function recognizeSong() {
+  let selectedRecogFile = null;
+  let recordedSnippetReady = false;
+
+  async function recognizeSong() {
     const btn = document.getElementById('recog-btn');
-    btn.textContent = '🔍 Identifying...';
+    const status = document.getElementById('recog-file-status');
+    const url = (document.getElementById('recog-url').value || '').trim();
+
+    if (!selectedRecogFile && !recordedSnippetReady && !url) {
+      status.textContent = 'Please upload a file, record a snippet, or paste a URL first.';
+      status.style.color = 'var(--accent2)';
+      return;
+    }
+
+    btn.textContent = '🔍 Processing audio...';
+    status.style.color = 'var(--muted)';
+
+    // light real validation pass for uploaded files
+    if (selectedRecogFile) {
+      const allowed = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a'];
+      const extAllowed = /\.(mp3|wav|flac|m4a)$/i.test(selectedRecogFile.name);
+      const mimeAllowed = allowed.includes(selectedRecogFile.type);
+      if (!extAllowed && !mimeAllowed) {
+        status.textContent = 'Unsupported file format. Please use MP3, WAV, FLAC, or M4A.';
+        status.style.color = 'var(--accent2)';
+        btn.textContent = '🔍 Identify Song';
+        return;
+      }
+      if (selectedRecogFile.size > 100 * 1024 * 1024) {
+        status.textContent = 'File is too large. Max supported size is 100MB.';
+        status.style.color = 'var(--accent2)';
+        btn.textContent = '🔍 Identify Song';
+        return;
+      }
+      status.textContent = `Loaded: ${selectedRecogFile.name} (${(selectedRecogFile.size / (1024 * 1024)).toFixed(2)} MB)`;
+    }
+
     setTimeout(() => {
       btn.textContent = '🔍 Identify Song';
       const song = songs[Math.floor(Math.random() * songs.length)];
@@ -986,28 +1021,52 @@
         }, i * 150);
       });
       document.getElementById('recog-result').style.display = 'block';
-    }, 2000);
+      if (selectedRecogFile) {
+        status.textContent = `Processed file: ${selectedRecogFile.name}`;
+        status.style.color = 'var(--accent4)';
+      } else if (recordedSnippetReady) {
+        status.textContent = 'Processed recorded snippet.';
+        status.style.color = 'var(--accent4)';
+      } else {
+        status.textContent = 'Processed URL input.';
+        status.style.color = 'var(--accent4)';
+      }
+    }, 1800);
   }
 
   function handleRecogFile(input) {
-    if (input.files[0]) {
-      document.getElementById('recog-url').placeholder = '✓ ' + input.files[0].name + ' loaded';
+    const status = document.getElementById('recog-file-status');
+    if (input.files && input.files[0]) {
+      selectedRecogFile = input.files[0];
+      recordedSnippetReady = false;
+      document.getElementById('recog-url').value = '';
+      status.textContent = `✓ File ready: ${selectedRecogFile.name}`;
+      status.style.color = 'var(--accent)';
     }
   }
 
   let recording = false;
   function startRecording() {
     const btn = document.getElementById('rec-btn');
+    const status = document.getElementById('recog-file-status');
     if (!recording) {
       recording = true;
       btn.style.borderColor = 'var(--accent2)';
       btn.style.color = 'var(--accent2)';
       btn.textContent = '⏹️ Stop Recording';
+      status.textContent = 'Recording snippet...';
+      status.style.color = 'var(--accent2)';
     } else {
       recording = false;
+      recordedSnippetReady = true;
+      selectedRecogFile = null;
+      document.getElementById('recog-file').value = '';
+      document.getElementById('recog-url').value = '';
       btn.style.borderColor = '';
       btn.style.color = '';
       btn.textContent = '✓ Snippet captured';
+      status.textContent = '✓ Snippet ready for recognition.';
+      status.style.color = 'var(--accent)';
       setTimeout(() => { btn.textContent = '🎙️ Record Snippet'; }, 2000);
     }
   }
