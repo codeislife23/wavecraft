@@ -21,6 +21,63 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 
 ---
 
+## 📝 TODO List
+
+### Core Features Integration
+- [ ] **Stem Separator Backend Integration**
+  - Research AI models (Spleeter, Demucs, Open-Unmix)
+  - Implement processing pipeline
+  - Add queue system for batch processing
+  - Wire frontend to backend API
+  
+- [ ] **YouTube → MP3 Backend Integration**
+  - Implement yt-dlp or youtube-dl wrapper
+  - Add format conversion (MP3, WAV, AAC)
+  - Handle metadata extraction
+  - Wire frontend to backend API
+
+- [x] **Music Vibe Checker Backend Integration** ✅
+  - Essentia-based audio analysis
+  - BPM, key, scale detection
+  - Mood tags and energy scoring
+
+- [x] **Song Recognition Backend Integration** ✅
+  - ACRCloud API integration
+  - Upload and URL-based recognition
+
+### Infrastructure & Hosting
+- [ ] **Find Server Requirements for Stem Separator**
+  - CPU/GPU requirements for AI models
+  - RAM and storage needs
+  - Estimated processing time per track
+  - Cost analysis (AWS/GCP/Azure/DigitalOcean)
+  - Docker containerization strategy
+
+### Authentication & Payments
+- [ ] **Add OAuth with Supabase**
+  - User registration and login
+  - Social auth (Google, GitHub, etc.)
+  - Session management
+  - User profile storage
+
+- [ ] **Payment Processor (Stripe)**
+  - Subscription tiers (Free, Pro, Enterprise)
+  - One-time credits system
+  - Payment history and invoices
+  - Usage tracking and limits
+
+### Future Enhancements
+- [ ] Rate limiting and abuse prevention
+- [ ] Cloud storage integration (S3/Supabase Storage)
+- [ ] Batch processing UI
+- [ ] API key management for developers
+- [ ] Analytics dashboard
+- [ ] Email notifications
+- [ ] Mobile-responsive improvements
+- [ ] Progressive Web App (PWA) conversion
+
+---
+
 ## ✅ Real Vibe Checker API
 
 ### Endpoint
