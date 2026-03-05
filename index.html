@@ -1,1193 +1,1193 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>WAVECRAFT â€” Music Production Suite</title>
+<title>WAVECRAFT Music Production Suite</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
 <style>
-  :root {
-    --bg: #080a0f;
-    --surface: #0d1017;
-    --panel: #111520;
-    --border: #1e2535;
-    --accent: #00e5a0;
-    --accent2: #ff4d6d;
-    --accent3: #7b61ff;
-    --accent4: #ffc738;
-    --text: #e8edf5;
-    --muted: #5a6478;
-    --glow: rgba(0, 229, 160, 0.15);
-  }
+ :root {
+ --bg: #080a0f;
+ --surface: #0d1017;
+ --panel: #111520;
+ --border: #1e2535;
+ --accent: #00e5a0;
+ --accent2: #ff4d6d;
+ --accent3: #7b61ff;
+ --accent4: #ffc738;
+ --text: #e8edf5;
+ --muted: #5a6478;
+ --glow: rgba(0, 229, 160, 0.15);
+ }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'DM Mono', monospace;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
+ body {
+ background: var(--bg);
+ color: var(--text);
+ font-family: 'DM Mono', monospace;
+ min-height: 100vh;
+ overflow-x: hidden;
+ }
 
-  /* â”€â”€ BACKGROUND GRID â”€â”€ */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
-    background-size: 40px 40px;
-    pointer-events: none;
-    z-index: 0;
-  }
+ /* BACKGROUND GRID */
+ body::before {
+ content: '';
+ position: fixed;
+ inset: 0;
+ background-image:
+ linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+ linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+ background-size: 40px 40px;
+ pointer-events: none;
+ z-index: 0;
+ }
 
-  /* â”€â”€ HEADER â”€â”€ */
-  header {
-    position: relative;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px 40px;
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(12px);
-    background: rgba(8,10,15,0.8);
-  }
+ /* HEADER */
+ header {
+ position: relative;
+ z-index: 10;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ padding: 20px 40px;
+ border-bottom: 1px solid var(--border);
+ backdrop-filter: blur(12px);
+ background: rgba(8,10,15,0.8);
+ }
 
-  .logo {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 22px;
-    letter-spacing: 0.1em;
-    color: var(--accent);
-    text-shadow: 0 0 30px rgba(0,229,160,0.4);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+ .logo {
+ font-family: 'Syne', sans-serif;
+ font-weight: 800;
+ font-size: 22px;
+ letter-spacing: 0.1em;
+ color: var(--accent);
+ text-shadow: 0 0 30px rgba(0,229,160,0.4);
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ }
 
-  .logo-icon {
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-  }
+ .logo-icon {
+ width: 32px;
+ height: 32px;
+ display: grid;
+ place-items: center;
+ }
 
-  .logo-icon svg { width: 100%; height: 100%; }
+ .logo-icon svg { width: 100%; height: 100%; }
 
-  .tagline {
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-  }
+ .tagline {
+ font-size: 11px;
+ color: var(--muted);
+ letter-spacing: 0.2em;
+ text-transform: uppercase;
+ }
 
-  .header-badge {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 6px 14px;
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.15em;
-  }
+ .header-badge {
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 6px;
+ padding: 6px 14px;
+ font-size: 11px;
+ color: var(--muted);
+ letter-spacing: 0.15em;
+ }
 
-  .nav-links {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    font-size: 11px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  .nav-links a {
-    color: var(--muted);
-    text-decoration: none;
-    padding: 6px 10px;
-    border-radius: 4px;
-    border: 1px solid transparent;
-    transition: color 0.2s, border-color 0.2s, background 0.2s;
-  }
-  .nav-links a:hover {
-    color: var(--text);
-    border-color: var(--border);
-    background: rgba(255,255,255,0.02);
-  }
+ .nav-links {
+ display: flex;
+ align-items: center;
+ gap: 18px;
+ font-size: 11px;
+ letter-spacing: 0.16em;
+ text-transform: uppercase;
+ }
+ .nav-links a {
+ color: var(--muted);
+ text-decoration: none;
+ padding: 6px 10px;
+ border-radius: 4px;
+ border: 1px solid transparent;
+ transition: color 0.2s, border-color 0.2s, background 0.2s;
+ }
+ .nav-links a:hover {
+ color: var(--text);
+ border-color: var(--border);
+ background: rgba(255,255,255,0.02);
+ }
 
-  /* â”€â”€ HERO â”€â”€ */
-  .hero {
-    position: relative;
-    z-index: 5;
-    text-align: center;
-    padding: 60px 40px 50px;
-  }
+ /* HERO */
+ .hero {
+ position: relative;
+ z-index: 5;
+ text-align: center;
+ padding: 60px 40px 50px;
+ }
 
-  .hero h1 {
-    font-family: 'Syne', sans-serif;
-    font-size: clamp(36px, 6vw, 72px);
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    margin-bottom: 16px;
-  }
+ .hero h1 {
+ font-family: 'Syne', sans-serif;
+ font-size: clamp(36px, 6vw, 72px);
+ font-weight: 800;
+ line-height: 1.05;
+ letter-spacing: -0.02em;
+ margin-bottom: 16px;
+ }
 
-  .hero h1 .line1 { color: var(--text); }
-  .hero h1 .line2 {
-    background: linear-gradient(90deg, var(--accent), var(--accent3));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
+ .hero h1 .line1 { color: var(--text); }
+ .hero h1 .line2 {
+ background: linear-gradient(90deg, var(--accent), var(--accent3));
+ -webkit-background-clip: text;
+ -webkit-text-fill-color: transparent;
+ background-clip: text;
+ }
 
-  .hero p {
-    font-size: 14px;
-    color: var(--muted);
-    max-width: 480px;
-    margin: 0 auto;
-    line-height: 1.7;
-    letter-spacing: 0.02em;
-  }
+ .hero p {
+ font-size: 14px;
+ color: var(--muted);
+ max-width: 480px;
+ margin: 0 auto;
+ line-height: 1.7;
+ letter-spacing: 0.02em;
+ }
 
-  /* â”€â”€ WAVEFORM VISUALIZER â”€â”€ */
-  .waveform-bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    height: 40px;
-    margin: 30px auto;
-  }
+ /* WAVEFORM VISUALIZER */
+ .waveform-bar {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 3px;
+ height: 40px;
+ margin: 30px auto;
+ }
 
-  .waveform-bar span {
-    display: block;
-    width: 3px;
-    background: var(--accent);
-    border-radius: 2px;
-    animation: wave 1.4s ease-in-out infinite;
-    opacity: 0.6;
-  }
+ .waveform-bar span {
+ display: block;
+ width: 3px;
+ background: var(--accent);
+ border-radius: 2px;
+ animation: wave 1.4s ease-in-out infinite;
+ opacity: 0.6;
+ }
 
-  @keyframes wave {
-    0%, 100% { transform: scaleY(0.3); }
-    50% { transform: scaleY(1); }
-  }
+ @keyframes wave {
+ 0%, 100% { transform: scaleY(0.3); }
+ 50% { transform: scaleY(1); }
+ }
 
-  /* â”€â”€ TOOLS GRID â”€â”€ */
-  .tools-grid {
-    position: relative;
-    z-index: 5;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2px;
-    max-width: 1100px;
-    margin: 0 auto 60px;
-    padding: 0 20px;
-  }
+ /* TOOLS GRID */
+ .tools-grid {
+ position: relative;
+ z-index: 5;
+ display: grid;
+ grid-template-columns: repeat(2, 1fr);
+ gap: 2px;
+ max-width: 1100px;
+ margin: 0 auto 60px;
+ padding: 0 20px;
+ }
 
-  /* â”€â”€ TOOL CARD â”€â”€ */
-  .tool-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 36px;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.3s ease, border-color 0.3s ease;
-  }
+ /* TOOL CARD */
+ .tool-card {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ padding: 36px;
+ cursor: pointer;
+ position: relative;
+ overflow: hidden;
+ transition: transform 0.3s ease, border-color 0.3s ease;
+ }
 
-  .tool-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.4s ease;
-  }
+ .tool-card::before {
+ content: '';
+ position: absolute;
+ top: 0; left: 0; right: 0;
+ height: 2px;
+ transform: scaleX(0);
+ transform-origin: left;
+ transition: transform 0.4s ease;
+ }
 
-  .tool-card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity 0.4s ease;
-  }
+ .tool-card::after {
+ content: '';
+ position: absolute;
+ inset: 0;
+ opacity: 0;
+ transition: opacity 0.4s ease;
+ }
 
-  .tool-card:hover { transform: translateY(-2px); }
-  .tool-card:hover::before { transform: scaleX(1); }
-  .tool-card:hover::after { opacity: 1; }
+ .tool-card:hover { transform: translateY(-2px); }
+ .tool-card:hover::before { transform: scaleX(1); }
+ .tool-card:hover::after { opacity: 1; }
 
-  /* Per-card accent colors */
-  .tool-card[data-tool="stem"]::before { background: var(--accent); }
-  .tool-card[data-tool="stem"]:hover { border-color: rgba(0,229,160,0.3); }
-  .tool-card[data-tool="stem"]::after { background: radial-gradient(ellipse at top left, rgba(0,229,160,0.06), transparent 60%); }
+ /* Per-card accent colors */
+ .tool-card[data-tool="stem"]::before { background: var(--accent); }
+ .tool-card[data-tool="stem"]:hover { border-color: rgba(0,229,160,0.3); }
+ .tool-card[data-tool="stem"]::after { background: radial-gradient(ellipse at top left, rgba(0,229,160,0.06), transparent 60%); }
 
-  .tool-card[data-tool="ytmp3"]::before { background: var(--accent2); }
-  .tool-card[data-tool="ytmp3"]:hover { border-color: rgba(255,77,109,0.3); }
-  .tool-card[data-tool="ytmp3"]::after { background: radial-gradient(ellipse at top right, rgba(255,77,109,0.06), transparent 60%); }
+ .tool-card[data-tool="ytmp3"]::before { background: var(--accent2); }
+ .tool-card[data-tool="ytmp3"]:hover { border-color: rgba(255,77,109,0.3); }
+ .tool-card[data-tool="ytmp3"]::after { background: radial-gradient(ellipse at top right, rgba(255,77,109,0.06), transparent 60%); }
 
-  .tool-card[data-tool="vibe"]::before { background: var(--accent3); }
-  .tool-card[data-tool="vibe"]:hover { border-color: rgba(123,97,255,0.3); }
-  .tool-card[data-tool="vibe"]::after { background: radial-gradient(ellipse at bottom left, rgba(123,97,255,0.06), transparent 60%); }
+ .tool-card[data-tool="vibe"]::before { background: var(--accent3); }
+ .tool-card[data-tool="vibe"]:hover { border-color: rgba(123,97,255,0.3); }
+ .tool-card[data-tool="vibe"]::after { background: radial-gradient(ellipse at bottom left, rgba(123,97,255,0.06), transparent 60%); }
 
-  .tool-card[data-tool="recog"]::before { background: var(--accent4); }
-  .tool-card[data-tool="recog"]:hover { border-color: rgba(255,199,56,0.3); }
-  .tool-card[data-tool="recog"]::after { background: radial-gradient(ellipse at bottom right, rgba(255,199,56,0.06), transparent 60%); }
+ .tool-card[data-tool="recog"]::before { background: var(--accent4); }
+ .tool-card[data-tool="recog"]:hover { border-color: rgba(255,199,56,0.3); }
+ .tool-card[data-tool="recog"]::after { background: radial-gradient(ellipse at bottom right, rgba(255,199,56,0.06), transparent 60%); }
 
-  .tool-number {
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    color: var(--muted);
-    margin-bottom: 28px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .tool-number::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: var(--border);
-  }
+ .tool-number {
+ font-size: 11px;
+ letter-spacing: 0.2em;
+ color: var(--muted);
+ margin-bottom: 28px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ }
+ .tool-number::after {
+ content: '';
+ flex: 1;
+ height: 1px;
+ background: var(--border);
+ }
 
-  .tool-icon-wrap {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    margin-bottom: 20px;
-    position: relative;
-    z-index: 1;
-  }
+ .tool-icon-wrap {
+ width: 52px;
+ height: 52px;
+ border-radius: 12px;
+ display: grid;
+ place-items: center;
+ margin-bottom: 20px;
+ position: relative;
+ z-index: 1;
+ }
 
-  .tool-card[data-tool="stem"] .tool-icon-wrap { background: rgba(0,229,160,0.1); }
-  .tool-card[data-tool="ytmp3"] .tool-icon-wrap { background: rgba(255,77,109,0.1); }
-  .tool-card[data-tool="vibe"] .tool-icon-wrap { background: rgba(123,97,255,0.1); }
-  .tool-card[data-tool="recog"] .tool-icon-wrap { background: rgba(255,199,56,0.1); }
+ .tool-card[data-tool="stem"] .tool-icon-wrap { background: rgba(0,229,160,0.1); }
+ .tool-card[data-tool="ytmp3"] .tool-icon-wrap { background: rgba(255,77,109,0.1); }
+ .tool-card[data-tool="vibe"] .tool-icon-wrap { background: rgba(123,97,255,0.1); }
+ .tool-card[data-tool="recog"] .tool-icon-wrap { background: rgba(255,199,56,0.1); }
 
-  .tool-icon-wrap svg { width: 26px; height: 26px; }
+ .tool-icon-wrap svg { width: 26px; height: 26px; }
 
-  .tool-card[data-tool="stem"] .tool-icon-wrap svg { color: var(--accent); }
-  .tool-card[data-tool="ytmp3"] .tool-icon-wrap svg { color: var(--accent2); }
-  .tool-card[data-tool="vibe"] .tool-icon-wrap svg { color: var(--accent3); }
-  .tool-card[data-tool="recog"] .tool-icon-wrap svg { color: var(--accent4); }
+ .tool-card[data-tool="stem"] .tool-icon-wrap svg { color: var(--accent); }
+ .tool-card[data-tool="ytmp3"] .tool-icon-wrap svg { color: var(--accent2); }
+ .tool-card[data-tool="vibe"] .tool-icon-wrap svg { color: var(--accent3); }
+ .tool-card[data-tool="recog"] .tool-icon-wrap svg { color: var(--accent4); }
 
-  .tool-name {
-    font-family: 'Syne', sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 10px;
-    position: relative;
-    z-index: 1;
-  }
+ .tool-name {
+ font-family: 'Syne', sans-serif;
+ font-size: 22px;
+ font-weight: 700;
+ margin-bottom: 10px;
+ position: relative;
+ z-index: 1;
+ }
 
-  .tool-desc {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.7;
-    margin-bottom: 28px;
-    position: relative;
-    z-index: 1;
-  }
+ .tool-desc {
+ font-size: 13px;
+ color: var(--muted);
+ line-height: 1.7;
+ margin-bottom: 28px;
+ position: relative;
+ z-index: 1;
+ }
 
-  .tool-features {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    position: relative;
-    z-index: 1;
-  }
+ .tool-features {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+ position: relative;
+ z-index: 1;
+ }
 
-  .feature-tag {
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 4px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    color: var(--muted);
-  }
+ .feature-tag {
+ font-size: 10px;
+ letter-spacing: 0.12em;
+ text-transform: uppercase;
+ padding: 4px 10px;
+ border-radius: 4px;
+ background: var(--panel);
+ border: 1px solid var(--border);
+ color: var(--muted);
+ }
 
-  .tool-cta {
-    margin-top: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: relative;
-    z-index: 1;
-    padding-top: 24px;
-    border-top: 1px solid var(--border);
-  }
+ .tool-cta {
+ margin-top: 32px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ position: relative;
+ z-index: 1;
+ padding-top: 24px;
+ border-top: 1px solid var(--border);
+ }
 
-  .tool-btn {
-    font-family: 'DM Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    padding: 10px 20px;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: opacity 0.2s, transform 0.2s;
-  }
-  .tool-btn:hover { opacity: 0.85; transform: scale(0.97); }
+ .tool-btn {
+ font-family: 'DM Mono', monospace;
+ font-size: 12px;
+ letter-spacing: 0.1em;
+ padding: 10px 20px;
+ border: none;
+ border-radius: 6px;
+ cursor: pointer;
+ font-weight: 500;
+ transition: opacity 0.2s, transform 0.2s;
+ }
+ .tool-btn:hover { opacity: 0.85; transform: scale(0.97); }
 
-  .tool-card[data-tool="stem"] .tool-btn { background: var(--accent); color: #000; }
-  .tool-card[data-tool="ytmp3"] .tool-btn { background: var(--accent2); color: #fff; }
-  .tool-card[data-tool="vibe"] .tool-btn { background: var(--accent3); color: #fff; }
-  .tool-card[data-tool="recog"] .tool-btn { background: var(--accent4); color: #000; }
+ .tool-card[data-tool="stem"] .tool-btn { background: var(--accent); color: #000; }
+ .tool-card[data-tool="ytmp3"] .tool-btn { background: var(--accent2); color: #fff; }
+ .tool-card[data-tool="vibe"] .tool-btn { background: var(--accent3); color: #fff; }
+ .tool-card[data-tool="recog"] .tool-btn { background: var(--accent4); color: #000; }
 
-  .tool-status {
-    font-size: 11px;
-    color: var(--muted);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .status-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    animation: pulse 2s infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
-  }
+ .tool-status {
+ font-size: 11px;
+ color: var(--muted);
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ }
+ .status-dot {
+ width: 6px; height: 6px;
+ border-radius: 50%;
+ background: var(--accent);
+ animation: pulse 2s infinite;
+ }
+ @keyframes pulse {
+ 0%, 100% { opacity: 1; }
+ 50% { opacity: 0.3; }
+ }
 
-  /* â”€â”€ MODAL OVERLAY â”€â”€ */
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(8,10,15,0.92);
-    backdrop-filter: blur(12px);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .modal-overlay.open { display: flex; }
+ /* MODAL OVERLAY */
+ .modal-overlay {
+ display: none;
+ position: fixed;
+ inset: 0;
+ background: rgba(8,10,15,0.92);
+ backdrop-filter: blur(12px);
+ z-index: 100;
+ align-items: center;
+ justify-content: center;
+ padding: 20px;
+ }
+ .modal-overlay.open { display: flex; }
 
-  .modal {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    width: 100%;
-    max-width: 600px;
-    max-height: 90vh;
-    overflow-y: auto;
-    position: relative;
-    animation: slideUp 0.3s ease;
-  }
+ .modal {
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 4px;
+ width: 100%;
+ max-width: 600px;
+ max-height: 90vh;
+ overflow-y: auto;
+ position: relative;
+ animation: slideUp 0.3s ease;
+ }
 
-  @keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
+ @keyframes slideUp {
+ from { transform: translateY(20px); opacity: 0; }
+ to { transform: translateY(0); opacity: 1; }
+ }
 
-  .modal-header {
-    padding: 28px 32px 20px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+ .modal-header {
+ padding: 28px 32px 20px;
+ border-bottom: 1px solid var(--border);
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ }
 
-  .modal-title {
-    font-family: 'Syne', sans-serif;
-    font-size: 20px;
-    font-weight: 700;
-  }
+ .modal-title {
+ font-family: 'Syne', sans-serif;
+ font-size: 20px;
+ font-weight: 700;
+ }
 
-  .modal-close {
-    width: 32px; height: 32px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 18px;
-    display: grid;
-    place-items: center;
-    transition: color 0.2s, border-color 0.2s;
-  }
-  .modal-close:hover { color: var(--text); border-color: var(--text); }
+ .modal-close {
+ width: 32px; height: 32px;
+ border-radius: 6px;
+ border: 1px solid var(--border);
+ background: transparent;
+ color: var(--muted);
+ cursor: pointer;
+ font-size: 18px;
+ display: grid;
+ place-items: center;
+ transition: color 0.2s, border-color 0.2s;
+ }
+ .modal-close:hover { color: var(--text); border-color: var(--text); }
 
-  .modal-body { padding: 28px 32px 32px; }
+ .modal-body { padding: 28px 32px 32px; }
 
-  /* â”€â”€ FORM ELEMENTS â”€â”€ */
-  .field { margin-bottom: 20px; }
+ /* FORM ELEMENTS */
+ .field { margin-bottom: 20px; }
 
-  .field label {
-    display: block;
-    font-size: 11px;
-    letter-spacing: 0.15em;
-    color: var(--muted);
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
+ .field label {
+ display: block;
+ font-size: 11px;
+ letter-spacing: 0.15em;
+ color: var(--muted);
+ text-transform: uppercase;
+ margin-bottom: 8px;
+ }
 
-  .field input, .field select, .field textarea {
-    width: 100%;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text);
-    font-family: 'DM Mono', monospace;
-    font-size: 13px;
-    padding: 12px 14px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .field input:focus, .field select:focus, .field textarea:focus {
-    border-color: var(--accent);
-  }
-  .field select option { background: var(--panel); }
+ .field input, .field select, .field textarea {
+ width: 100%;
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 6px;
+ color: var(--text);
+ font-family: 'DM Mono', monospace;
+ font-size: 13px;
+ padding: 12px 14px;
+ outline: none;
+ transition: border-color 0.2s;
+ }
+ .field input:focus, .field select:focus, .field textarea:focus {
+ border-color: var(--accent);
+ }
+ .field select option { background: var(--panel); }
 
-  .upload-zone {
-    border: 1px dashed var(--border);
-    border-radius: 8px;
-    padding: 36px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.3s, background 0.3s;
-  }
-  .upload-zone:hover {
-    border-color: var(--accent);
-    background: rgba(0,229,160,0.03);
-  }
-  .upload-icon { font-size: 32px; margin-bottom: 10px; }
-  .upload-text { font-size: 13px; color: var(--muted); }
-  .upload-sub { font-size: 11px; color: var(--muted); margin-top: 4px; opacity: 0.6; }
+ .upload-zone {
+ border: 1px dashed var(--border);
+ border-radius: 8px;
+ padding: 36px 20px;
+ text-align: center;
+ cursor: pointer;
+ transition: border-color 0.3s, background 0.3s;
+ }
+ .upload-zone:hover {
+ border-color: var(--accent);
+ background: rgba(0,229,160,0.03);
+ }
+ .upload-icon { font-size: 32px; margin-bottom: 10px; }
+ .upload-text { font-size: 13px; color: var(--muted); }
+ .upload-sub { font-size: 11px; color: var(--muted); margin-top: 4px; opacity: 0.6; }
 
-  .stems-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 16px;
-  }
+ .stems-grid {
+ display: grid;
+ grid-template-columns: repeat(2, 1fr);
+ gap: 10px;
+ margin-top: 16px;
+ }
 
-  .stem-option {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 12px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    cursor: pointer;
-    transition: border-color 0.2s;
-  }
-  .stem-option input[type="checkbox"] { accent-color: var(--accent); }
-  .stem-option:hover { border-color: var(--accent); }
+ .stem-option {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 6px;
+ padding: 12px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ font-size: 13px;
+ cursor: pointer;
+ transition: border-color 0.2s;
+ }
+ .stem-option input[type="checkbox"] { accent-color: var(--accent); }
+ .stem-option:hover { border-color: var(--accent); }
 
-  .btn-primary {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 6px;
-    font-family: 'DM Mono', monospace;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-    transition: opacity 0.2s, transform 0.2s;
-    margin-top: 6px;
-  }
-  .btn-primary:hover { opacity: 0.9; transform: scale(0.99); }
+ .btn-primary {
+ width: 100%;
+ padding: 14px;
+ border: none;
+ border-radius: 6px;
+ font-family: 'DM Mono', monospace;
+ font-size: 13px;
+ font-weight: 500;
+ letter-spacing: 0.1em;
+ cursor: pointer;
+ transition: opacity 0.2s, transform 0.2s;
+ margin-top: 6px;
+ }
+ .btn-primary:hover { opacity: 0.9; transform: scale(0.99); }
 
-  .btn-green { background: var(--accent); color: #000; }
-  .btn-red { background: var(--accent2); color: #fff; }
-  .btn-purple { background: var(--accent3); color: #fff; }
-  .btn-yellow { background: var(--accent4); color: #000; }
+ .btn-green { background: var(--accent); color: #000; }
+ .btn-red { background: var(--accent2); color: #fff; }
+ .btn-purple { background: var(--accent3); color: #fff; }
+ .btn-yellow { background: var(--accent4); color: #000; }
 
-  /* Tags output */
-  .tags-output {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
-    min-height: 40px;
-  }
-  .vibe-tag {
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    animation: popIn 0.3s ease;
-  }
-  @keyframes popIn {
-    from { transform: scale(0.7); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-  }
+ /* Tags output */
+ .tags-output {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 8px;
+ margin-top: 16px;
+ min-height: 40px;
+ }
+ .vibe-tag {
+ padding: 6px 14px;
+ border-radius: 20px;
+ font-size: 12px;
+ letter-spacing: 0.08em;
+ animation: popIn 0.3s ease;
+ }
+ @keyframes popIn {
+ from { transform: scale(0.7); opacity: 0; }
+ to { transform: scale(1); opacity: 1; }
+ }
 
-  .platform-links {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 16px;
-  }
-  .platform-link {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 13px;
-    animation: fadeIn 0.4s ease;
-  }
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateX(-8px); }
-    to { opacity: 1; transform: translateX(0); }
-  }
-  .platform-name { font-weight: 500; color: var(--text); }
-  .platform-open {
-    font-size: 11px;
-    color: var(--muted);
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 4px 10px;
-    cursor: pointer;
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  .platform-open:hover { color: var(--text); }
+ .platform-links {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+ margin-top: 16px;
+ }
+ .platform-link {
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 8px;
+ padding: 14px 16px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ font-size: 13px;
+ animation: fadeIn 0.4s ease;
+ }
+ @keyframes fadeIn {
+ from { opacity: 0; transform: translateX(-8px); }
+ to { opacity: 1; transform: translateX(0); }
+ }
+ .platform-name { font-weight: 500; color: var(--text); }
+ .platform-open {
+ font-size: 11px;
+ color: var(--muted);
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 4px;
+ padding: 4px 10px;
+ cursor: pointer;
+ text-decoration: none;
+ transition: color 0.2s;
+ }
+ .platform-open:hover { color: var(--text); }
 
-  /* â”€â”€ FOOTER â”€â”€ */
-  footer {
-    position: relative;
-    z-index: 5;
-    text-align: center;
-    padding: 30px 40px;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-  }
+ /* FOOTER */
+ footer {
+ position: relative;
+ z-index: 5;
+ text-align: center;
+ padding: 30px 40px;
+ border-top: 1px solid var(--border);
+ font-size: 11px;
+ color: var(--muted);
+ letter-spacing: 0.1em;
+ }
 
-  /* â”€â”€ RESPONSIVE â”€â”€ */
-  @media (max-width: 700px) {
-    .tools-grid { grid-template-columns: 1fr; }
-    header { padding: 16px 20px; }
-    .hero { padding: 40px 20px 30px; }
-    .tool-card { padding: 24px; }
-    .modal-body, .modal-header { padding: 20px; }
-  }
+ /* RESPONSIVE */
+ @media (max-width: 700px) {
+ .tools-grid { grid-template-columns: 1fr; }
+ header { padding: 16px 20px; }
+ .hero { padding: 40px 20px 30px; }
+ .tool-card { padding: 24px; }
+ .modal-body, .modal-header { padding: 20px; }
+ }
 </style>
 </head>
 <body>
 
 <!-- HEADER -->
 <header>
-  <div class="logo">
-    <div class="logo-icon">
-      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="12" width="4" height="8" rx="1" fill="currentColor" opacity="0.5"/>
-        <rect x="8" y="6" width="4" height="20" rx="1" fill="currentColor" opacity="0.7"/>
-        <rect x="14" y="2" width="4" height="28" rx="1" fill="currentColor"/>
-        <rect x="20" y="8" width="4" height="16" rx="1" fill="currentColor" opacity="0.7"/>
-        <rect x="26" y="14" width="4" height="6" rx="1" fill="currentColor" opacity="0.4"/>
-      </svg>
-    </div>
-    WAVECRAFT
-  </div>
-  <span class="tagline">Music Production Suite</span>
-  <div class="nav-links">
-    <a href="index.html#tools">Tools</a>
-    <a href="blog/index.html">Blog</a>
-  </div>
-  <div class="header-badge">BETA v0.1</div>
+ <div class="logo">
+ <div class="logo-icon">
+ <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+ <rect x="2" y="12" width="4" height="8" rx="1" fill="currentColor" opacity="0.5"/>
+ <rect x="8" y="6" width="4" height="20" rx="1" fill="currentColor" opacity="0.7"/>
+ <rect x="14" y="2" width="4" height="28" rx="1" fill="currentColor"/>
+ <rect x="20" y="8" width="4" height="16" rx="1" fill="currentColor" opacity="0.7"/>
+ <rect x="26" y="14" width="4" height="6" rx="1" fill="currentColor" opacity="0.4"/>
+ </svg>
+ </div>
+ WAVECRAFT
+ </div>
+ <span class="tagline">Music Production Suite</span>
+ <div class="nav-links">
+ <a href="index.html#tools">Tools</a>
+ <a href="blog/index.html">Blog</a>
+ </div>
+ <div class="header-badge">BETA v0.1</div>
 </header>
 
 <!-- HERO -->
 <section class="hero">
-  <h1>
-    <div class="line1">Your Complete</div>
-    <div class="line2">Music Toolkit.</div>
-  </h1>
-  <p>Four powerful tools for producers, DJs, and music creators. Stem split, convert, identify, and vibe-check your tracks â€” all in one place.</p>
-  <div class="waveform-bar" id="waveform"></div>
+ <h1>
+ <div class="line1">Your Complete</div>
+ <div class="line2">Music Toolkit.</div>
+ </h1>
+ <p>Four powerful tools for producers, DJs, and music creators. Stem split, convert, identify, and vibe-check your tracks all in one place.</p>
+ <div class="waveform-bar" id="waveform"></div>
 </section>
 
 <!-- TOOLS GRID -->
 <section class="tools-grid" id="tools">
 
-  <!-- STEM SEPARATOR -->
-  <div class="tool-card" id="tool-stem" data-tool="stem" onclick="openModal('stem')">
-    <div class="tool-number">01 â€” STEM SEPARATOR</div>
-    <div class="tool-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <path d="M9 18V5l12-2v13"/>
-        <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
-        <line x1="3" y1="9" x2="21" y2="6"/>
-      </svg>
-    </div>
-    <div class="tool-name">Stem Separator</div>
-    <div class="tool-desc">Isolate vocals, drums, bass, and instrumentals from any audio track using AI-powered source separation.</div>
-    <div class="tool-features">
-      <span class="feature-tag">Vocals</span>
-      <span class="feature-tag">Drums</span>
-      <span class="feature-tag">Bass</span>
-      <span class="feature-tag">Melody</span>
-      <span class="feature-tag">MP3 / WAV / FLAC</span>
-    </div>
-    <div class="tool-cta">
-      <button class="tool-btn">Launch Tool â†’</button>
-      <span class="tool-status"><span class="status-dot"></span> Online</span>
-    </div>
-  </div>
+ <!-- STEM SEPARATOR -->
+ <div class="tool-card" id="tool-stem" data-tool="stem" onclick="openModal('stem')">
+ <div class="tool-number">01 - STEM SEPARATOR</div>
+ <div class="tool-icon-wrap">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+ <path d="M9 18V5l12-2v13"/>
+ <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+ <line x1="3" y1="9" x2="21" y2="6"/>
+ </svg>
+ </div>
+ <div class="tool-name">Stem Separator</div>
+ <div class="tool-desc">Isolate vocals, drums, bass, and instrumentals from any audio track using AI-powered source separation.</div>
+ <div class="tool-features">
+ <span class="feature-tag">Vocals</span>
+ <span class="feature-tag">Drums</span>
+ <span class="feature-tag">Bass</span>
+ <span class="feature-tag">Melody</span>
+ <span class="feature-tag">MP3 / WAV / FLAC</span>
+ </div>
+ <div class="tool-cta">
+ <button class="tool-btn">Launch Tool -></button>
+ <span class="tool-status"><span class="status-dot"></span> Online</span>
+ </div>
+ </div>
 
-  <!-- YOUTUBE TO MP3 -->
-  <div class="tool-card" id="tool-ytmp3" data-tool="ytmp3" onclick="openModal('ytmp3')">
-    <div class="tool-number">02 â€” YT CONVERTER</div>
-    <div class="tool-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-1.96C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.4 19.54C5.12 20 12 20 12 20s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
-        <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/>
-        <path d="M12 20v3M8 22l4 1 4-1" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <div class="tool-name">YouTube â†’ MP3</div>
-    <div class="tool-desc">Paste any YouTube URL and instantly download the audio as high-quality MP3, WAV, or AAC.</div>
-    <div class="tool-features">
-      <span class="feature-tag">128kbps</span>
-      <span class="feature-tag">320kbps</span>
-      <span class="feature-tag">WAV Lossless</span>
-      <span class="feature-tag">Metadata</span>
-    </div>
-    <div class="tool-cta">
-      <button class="tool-btn">Launch Tool â†’</button>
-      <span class="tool-status"><span class="status-dot"></span> Online</span>
-    </div>
-  </div>
+ <!-- YOUTUBE TO MP3 -->
+ <div class="tool-card" id="tool-ytmp3" data-tool="ytmp3" onclick="openModal('ytmp3')">
+ <div class="tool-number">02 - YT CONVERTER</div>
+ <div class="tool-icon-wrap">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+ <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-1.96C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 1.96A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58A2.78 2.78 0 0 0 3.4 19.54C5.12 20 12 20 12 20s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
+ <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/>
+ <path d="M12 20v3M8 22l4 1 4-1" stroke-linecap="round"/>
+ </svg>
+ </div>
+ <div class="tool-name">YouTube to MP3</div>
+ <div class="tool-desc">Paste any YouTube URL and instantly download the audio as high-quality MP3, WAV, or AAC.</div>
+ <div class="tool-features">
+ <span class="feature-tag">128kbps</span>
+ <span class="feature-tag">320kbps</span>
+ <span class="feature-tag">WAV Lossless</span>
+ <span class="feature-tag">Metadata</span>
+ </div>
+ <div class="tool-cta">
+ <button class="tool-btn">Launch Tool -></button>
+ <span class="tool-status"><span class="status-dot"></span> Online</span>
+ </div>
+ </div>
 
-  <!-- VIBE CHECKER -->
-  <div class="tool-card" id="tool-vibe" data-tool="vibe" onclick="openModal('vibe')">
-    <div class="tool-number">03 â€” VIBE CHECKER</div>
-    <div class="tool-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="12" cy="12" r="10"/>
-        <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
-        <line x1="9" y1="9" x2="9.01" y2="9"/>
-        <line x1="15" y1="9" x2="15.01" y2="9"/>
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" opacity="0.4"/>
-      </svg>
-    </div>
-    <div class="tool-name">Music Vibe Checker</div>
-    <div class="tool-desc">Analyze your track's mood and energy, then get AI-suggested genre tags and mood descriptors for uploads and releases.</div>
-    <div class="tool-features">
-      <span class="feature-tag">Mood Tags</span>
-      <span class="feature-tag">BPM Analysis</span>
-      <span class="feature-tag">Genre Match</span>
-      <span class="feature-tag">Energy Score</span>
-    </div>
-    <div class="tool-cta">
-      <button class="tool-btn">Launch Tool â†’</button>
-      <span class="tool-status"><span class="status-dot"></span> Online</span>
-    </div>
-  </div>
+ <!-- VIBE CHECKER -->
+ <div class="tool-card" id="tool-vibe" data-tool="vibe" onclick="openModal('vibe')">
+ <div class="tool-number">03 - VIBE CHECKER</div>
+ <div class="tool-icon-wrap">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+ <circle cx="12" cy="12" r="10"/>
+ <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+ <line x1="9" y1="9" x2="9.01" y2="9"/>
+ <line x1="15" y1="9" x2="15.01" y2="9"/>
+ <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" opacity="0.4"/>
+ </svg>
+ </div>
+ <div class="tool-name">Music Vibe Checker</div>
+ <div class="tool-desc">Analyze your track's mood and energy, then get AI-suggested genre tags and mood descriptors for uploads and releases.</div>
+ <div class="tool-features">
+ <span class="feature-tag">Mood Tags</span>
+ <span class="feature-tag">BPM Analysis</span>
+ <span class="feature-tag">Genre Match</span>
+ <span class="feature-tag">Energy Score</span>
+ </div>
+ <div class="tool-cta">
+ <button class="tool-btn">Launch Tool -></button>
+ <span class="tool-status"><span class="status-dot"></span> Online</span>
+ </div>
+ </div>
 
-  <!-- SONG RECOGNITION -->
-  <div class="tool-card" id="tool-recog" data-tool="recog" onclick="openModal('recog')">
-    <div class="tool-number">04 â€” SONG FINDER</div>
-    <div class="tool-icon-wrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        <path d="M8 11a3 3 0 0 1 6 0" stroke-linecap="round"/>
-        <line x1="11" y1="14" x2="11" y2="14" stroke-linecap="round" stroke-width="2.5"/>
-      </svg>
-    </div>
-    <div class="tool-name">Song Recognition</div>
-    <div class="tool-desc">Hum, upload, or record a snippet to identify any song and instantly find it on Spotify, Apple Music, YouTube, and more.</div>
-    <div class="tool-features">
-      <span class="feature-tag">Spotify</span>
-      <span class="feature-tag">Apple Music</span>
-      <span class="feature-tag">YouTube</span>
-      <span class="feature-tag">SoundCloud</span>
-    </div>
-    <div class="tool-cta">
-      <button class="tool-btn">Launch Tool â†’</button>
-      <span class="tool-status"><span class="status-dot"></span> Online</span>
-    </div>
-  </div>
+ <!-- SONG RECOGNITION -->
+ <div class="tool-card" id="tool-recog" data-tool="recog" onclick="openModal('recog')">
+ <div class="tool-number">04 - SONG FINDER</div>
+ <div class="tool-icon-wrap">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+ <circle cx="11" cy="11" r="8"/>
+ <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+ <path d="M8 11a3 3 0 0 1 6 0" stroke-linecap="round"/>
+ <line x1="11" y1="14" x2="11" y2="14" stroke-linecap="round" stroke-width="2.5"/>
+ </svg>
+ </div>
+ <div class="tool-name">Song Recognition</div>
+ <div class="tool-desc">Hum, upload, or record a snippet to identify any song and instantly find it on Spotify, Apple Music, YouTube, and more.</div>
+ <div class="tool-features">
+ <span class="feature-tag">Spotify</span>
+ <span class="feature-tag">Apple Music</span>
+ <span class="feature-tag">YouTube</span>
+ <span class="feature-tag">SoundCloud</span>
+ </div>
+ <div class="tool-cta">
+ <button class="tool-btn">Launch Tool -></button>
+ <span class="tool-status"><span class="status-dot"></span> Online</span>
+ </div>
+ </div>
 
 </section>
 
 <!-- FOOTER -->
 <footer>
-  WAVECRAFT â€” MUSIC PRODUCTION SUITE &nbsp;Â·&nbsp; <a href="blog/index.html" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);">Blog</a> &nbsp;Â·&nbsp; ALL RIGHTS RESERVED
+ WAVECRAFT - MUSIC PRODUCTION SUITE &nbsp;&nbsp; <a href="blog/index.html" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);">Blog</a> &nbsp;&nbsp; ALL RIGHTS RESERVED
 </footer>
 
-<!-- â•â•â•â•â•â•â•â•â•â•â•â• MODALS â•â•â•â•â•â•â•â•â•â•â•â• -->
+<!-- MODALS -->
 
 <!-- STEM SEPARATOR MODAL -->
 <div class="modal-overlay" id="modal-stem">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" style="color:var(--accent)">Stem Separator</div>
-      <button class="modal-close" onclick="closeModal('stem')">Ã—</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label>Upload Audio File</label>
-        <div class="upload-zone" onclick="document.getElementById('stem-file').click()">
-          <div class="upload-icon">ðŸŽµ</div>
-          <div class="upload-text">Click to upload or drag & drop</div>
-          <div class="upload-sub">MP3, WAV, FLAC â€” up to 100MB</div>
-          <input type="file" id="stem-file" accept="audio/*" style="display:none" onchange="handleStemFile(this)"/>
-        </div>
-        <div id="stem-filename" style="font-size:12px;color:var(--accent);margin-top:8px;"></div>
-      </div>
-      <div class="field">
-        <label>Select Stems to Isolate</label>
-        <div class="stems-grid">
-          <label class="stem-option"><input type="checkbox" checked> ðŸŽ¤ Vocals</label>
-          <label class="stem-option"><input type="checkbox" checked> ðŸ¥ Drums</label>
-          <label class="stem-option"><input type="checkbox"> ðŸŽ¸ Bass</label>
-          <label class="stem-option"><input type="checkbox"> ðŸŽ¹ Melody / Other</label>
-        </div>
-      </div>
-      <div class="field">
-        <label>Output Format</label>
-        <select>
-          <option>WAV (Lossless)</option>
-          <option>MP3 320kbps</option>
-          <option>FLAC</option>
-        </select>
-      </div>
-      <button class="btn-primary btn-green" onclick="simulateProcess('stem-btn', 'Separating stems...', 'Stems ready! Download links would appear here.')">
-        <span id="stem-btn">âš¡ Separate Stems</span>
-      </button>
-      <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
-    </div>
-  </div>
+ <div class="modal">
+ <div class="modal-header">
+ <div class="modal-title" style="color:var(--accent)">Stem Separator</div>
+ <button class="modal-close" onclick="closeModal('stem')">X</button>
+ </div>
+ <div class="modal-body">
+ <div class="field">
+ <label>Upload Audio File</label>
+ <div class="upload-zone" onclick="document.getElementById('stem-file').click()">
+ <div class="upload-icon"></div>
+ <div class="upload-text">Click to upload or drag & drop</div>
+ <div class="upload-sub">MP3, WAV, FLAC - up to 100MB</div>
+ <input type="file" id="stem-file" accept="audio/*" style="display:none" onchange="handleStemFile(this)"/>
+ </div>
+ <div id="stem-filename" style="font-size:12px;color:var(--accent);margin-top:8px;"></div>
+ </div>
+ <div class="field">
+ <label>Select Stems to Isolate</label>
+ <div class="stems-grid">
+ <label class="stem-option"><input type="checkbox" checked> Vocals</label>
+ <label class="stem-option"><input type="checkbox" checked> Drums</label>
+ <label class="stem-option"><input type="checkbox"> Bass</label>
+ <label class="stem-option"><input type="checkbox"> Melody / Other</label>
+ </div>
+ </div>
+ <div class="field">
+ <label>Output Format</label>
+ <select>
+ <option>WAV (Lossless)</option>
+ <option>MP3 320kbps</option>
+ <option>FLAC</option>
+ </select>
+ </div>
+ <button class="btn-primary btn-green" onclick="simulateProcess('stem-btn', 'Separating stems...', 'Stems ready! Download links would appear here.')">
+ <span id="stem-btn">Separate Stems</span>
+ </button>
+ <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
+ </div>
+ </div>
 </div>
 
-<!-- YT â†’ MP3 MODAL -->
+<!-- YT MP3 MODAL -->
 <div class="modal-overlay" id="modal-ytmp3">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" style="color:var(--accent2)">YouTube â†’ MP3</div>
-      <button class="modal-close" onclick="closeModal('ytmp3')">Ã—</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label>YouTube URL</label>
-        <input type="url" id="yt-url" placeholder="https://youtube.com/watch?v=..."/>
-      </div>
-      <div class="field">
-        <label>Output Quality</label>
-        <select id="yt-quality">
-          <option value="320">MP3 â€” 320kbps (High Quality)</option>
-          <option value="192">MP3 â€” 192kbps (Standard)</option>
-          <option value="128">MP3 â€” 128kbps (Compressed)</option>
-          <option value="wav">WAV â€” Lossless</option>
-          <option value="aac">AAC â€” 256kbps</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Options</label>
-        <div class="stems-grid">
-          <label class="stem-option"><input type="checkbox" checked> ðŸ“„ Embed Metadata</label>
-          <label class="stem-option"><input type="checkbox" checked> ðŸ–¼ï¸ Embed Thumbnail</label>
-          <label class="stem-option"><input type="checkbox"> âœ‚ï¸ Trim Audio</label>
-          <label class="stem-option"><input type="checkbox"> ðŸ“ Download Lyrics</label>
-        </div>
-      </div>
-      <button class="btn-primary btn-red" onclick="simulateProcess('yt-btn', 'Fetching audio...', 'âœ… Download ready! File saved to your downloads.')">
-        <span id="yt-btn">â¬‡ï¸ Convert & Download</span>
-      </button>
-      <div id="yt-result" style="margin-top:14px;font-size:12px;color:var(--accent2);"></div>
-    </div>
-  </div>
+ <div class="modal">
+ <div class="modal-header">
+ <div class="modal-title" style="color:var(--accent2)">YouTube to MP3</div>
+ <button class="modal-close" onclick="closeModal('ytmp3')">X</button>
+ </div>
+ <div class="modal-body">
+ <div class="field">
+ <label>YouTube URL</label>
+ <input type="url" id="yt-url" placeholder="https://youtube.com/watch?v=..."/>
+ </div>
+ <div class="field">
+ <label>Output Quality</label>
+ <select id="yt-quality">
+ <option value="320">MP3 - 320kbps (High Quality)</option>
+ <option value="192">MP3 - 192kbps (Standard)</option>
+ <option value="128">MP3 - 128kbps (Compressed)</option>
+ <option value="wav">WAV - Lossless</option>
+ <option value="aac">AAC - 256kbps</option>
+ </select>
+ </div>
+ <div class="field">
+ <label>Options</label>
+ <div class="stems-grid">
+ <label class="stem-option"><input type="checkbox" checked> Embed Metadata</label>
+ <label class="stem-option"><input type="checkbox" checked> Embed Thumbnail</label>
+ <label class="stem-option"><input type="checkbox"> Trim Audio</label>
+ <label class="stem-option"><input type="checkbox"> Download Lyrics</label>
+ </div>
+ </div>
+ <button class="btn-primary btn-red" onclick="simulateProcess('yt-btn', 'Fetching audio...', ' Download ready! File saved to your downloads.')">
+ <span id="yt-btn">Convert & Download</span>
+ </button>
+ <div id="yt-result" style="margin-top:14px;font-size:12px;color:var(--accent2);"></div>
+ </div>
+ </div>
 </div>
 
 <!-- VIBE CHECKER MODAL -->
 <div class="modal-overlay" id="modal-vibe">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" style="color:var(--accent3)">Music Vibe Checker</div>
-      <button class="modal-close" onclick="closeModal('vibe')">Ã—</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <div class="upload-zone" style="padding:20px" onclick="document.getElementById('vibe-file').click()">
-          <div class="upload-text">Upload audio file (MP3, WAV, M4A, FLAC)</div>
-          <input type="file" id="vibe-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleVibeFile(this)"/>
-        </div>
-        <div id="vibe-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
-      </div>
-      <button class="btn-primary btn-purple" onclick="generateVibeCheck()">
-        <span id="vibe-btn">Analyze Vibe</span>
-      </button>
-      <div id="vibe-metrics" style="display:none;margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
-        <div style="font-size:11px;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Core Metrics</div>
-        <div id="vibe-metrics-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px;"></div>
-      </div>
-      <div id="vibe-tags-area" style="display:none;margin-top:20px;">
-        <div style="font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Mood Tags</div>
-        <div class="tags-output" id="vibe-tags"></div>
-        <div style="margin-top:16px;font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Genre Hints</div>
-        <div class="tags-output" id="vibe-genres"></div>
-        <div style="margin-top:16px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">ENERGY LEVEL</div>
-        <div style="margin-top:8px;background:var(--surface);border-radius:4px;height:6px;overflow:hidden;border:1px solid var(--border)">
-          <div id="vibe-energy" style="height:100%;background:var(--accent3);width:0%;transition:width 1.2s ease;border-radius:4px;"></div>
-        </div>
-        <div id="vibe-energy-label" style="font-size:12px;color:var(--accent3);margin-top:6px;"></div>
-      </div>
-    </div>
-  </div>
+ <div class="modal">
+ <div class="modal-header">
+ <div class="modal-title" style="color:var(--accent3)">Music Vibe Checker</div>
+ <button class="modal-close" onclick="closeModal('vibe')">X</button>
+ </div>
+ <div class="modal-body">
+ <div class="field">
+ <div class="upload-zone" style="padding:20px" onclick="document.getElementById('vibe-file').click()">
+ <div class="upload-text">Upload audio file (MP3, WAV, M4A, FLAC)</div>
+ <input type="file" id="vibe-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleVibeFile(this)"/>
+ </div>
+ <div id="vibe-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
+ </div>
+ <button class="btn-primary btn-purple" onclick="generateVibeCheck()">
+ <span id="vibe-btn">Analyze Vibe</span>
+ </button>
+ <div id="vibe-metrics" style="display:none;margin-top:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+ <div style="font-size:11px;letter-spacing:0.14em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Core Metrics</div>
+ <div id="vibe-metrics-grid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px;"></div>
+ </div>
+ <div id="vibe-tags-area" style="display:none;margin-top:20px;">
+ <div style="font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Mood Tags</div>
+ <div class="tags-output" id="vibe-tags"></div>
+ <div style="margin-top:16px;font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Genre Hints</div>
+ <div class="tags-output" id="vibe-genres"></div>
+ <div style="margin-top:16px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">ENERGY LEVEL</div>
+ <div style="margin-top:8px;background:var(--surface);border-radius:4px;height:6px;overflow:hidden;border:1px solid var(--border)">
+ <div id="vibe-energy" style="height:100%;background:var(--accent3);width:0%;transition:width 1.2s ease;border-radius:4px;"></div>
+ </div>
+ <div id="vibe-energy-label" style="font-size:12px;color:var(--accent3);margin-top:6px;"></div>
+ </div>
+ </div>
+ </div>
 </div>
 
 <!-- SONG RECOGNITION MODAL -->
 <div class="modal-overlay" id="modal-recog">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-title" style="color:var(--accent4)">Song Recognition</div>
-      <button class="modal-close" onclick="closeModal('recog')">Ã—</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label>Identify a Song</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
-          <button onclick="startRecording()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;transition:border-color 0.2s;" id="rec-btn">
-            ðŸŽ™ï¸ Record Snippet
-          </button>
-          <button onclick="document.getElementById('recog-file').click()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;">
-            ðŸ“ Upload Audio
-          </button>
-        </div>
-        <input type="file" id="recog-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleRecogFile(this)"/>
-        <input type="text" id="recog-url" placeholder="Or paste a YouTube / SoundCloud URL..." style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:13px;padding:12px 14px;outline:none;"/>
-        <div id="recog-file-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
-      </div>
-      <button class="btn-primary btn-yellow" onclick="recognizeSong()">
-        <span id="recog-btn">Identify Song</span>
-      </button>
+ <div class="modal">
+ <div class="modal-header">
+ <div class="modal-title" style="color:var(--accent4)">Song Recognition</div>
+ <button class="modal-close" onclick="closeModal('recog')">X</button>
+ </div>
+ <div class="modal-body">
+ <div class="field">
+ <label>Identify a Song</label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+ <button onclick="startRecording()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;transition:border-color 0.2s;" id="rec-btn">
+ Record Snippet
+ </button>
+ <button onclick="document.getElementById('recog-file').click()" style="padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;cursor:pointer;font-size:13px;">
+ Upload Audio
+ </button>
+ </div>
+ <input type="file" id="recog-file" accept=".mp3,.wav,.m4a,.flac,audio/*" style="display:none" onchange="handleRecogFile(this)"/>
+ <input type="text" id="recog-url" placeholder="Or paste a YouTube / SoundCloud URL..." style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:inherit;font-size:13px;padding:12px 14px;outline:none;"/>
+ <div id="recog-file-status" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
+ </div>
+ <button class="btn-primary btn-yellow" onclick="recognizeSong()">
+ <span id="recog-btn">Identify Song</span>
+ </button>
 
-      <div id="recog-result" style="display:none;margin-top:20px;">
-        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px;">
-          <div style="font-size:11px;color:var(--muted);letter-spacing:0.12em;margin-bottom:8px;">IDENTIFIED TRACK</div>
-          <div id="recog-song" style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text)"></div>
-          <div id="recog-artist" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
-        </div>
-        <div style="font-size:11px;letter-spacing:0.12em;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Find on Platforms</div>
-        <div class="platform-links" id="platform-links"></div>
-      </div>
-    </div>
-  </div>
+ <div id="recog-result" style="display:none;margin-top:20px;">
+ <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:14px;">
+ <div style="font-size:11px;color:var(--muted);letter-spacing:0.12em;margin-bottom:8px;">IDENTIFIED TRACK</div>
+ <div id="recog-song" style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text)"></div>
+ <div id="recog-artist" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
+ </div>
+ <div style="font-size:11px;letter-spacing:0.12em;color:var(--muted);margin-bottom:8px;text-transform:uppercase;">Find on Platforms</div>
+ <div class="platform-links" id="platform-links"></div>
+ </div>
+ </div>
+ </div>
 </div>
 
 <script>
-  // â”€â”€ WAVEFORM BARS â”€â”€
-  const waveformEl = document.getElementById('waveform');
-  const barCount = 48;
-  const heights = [20,30,45,60,80,90,70,50,35,25,40,65,85,100,90,75,60,45,55,70,85,95,80,60,45,55,70,85,95,80,60,45,30,40,60,75,90,80,65,50,38,55,70,80,90,75,55,35];
-  heights.forEach((h, i) => {
-    const bar = document.createElement('span');
-    bar.style.height = h + '%';
-    bar.style.animationDelay = (i * 0.04) + 's';
-    bar.style.opacity = 0.3 + (h / 200);
-    waveformEl.appendChild(bar);
-  });
+ // WAVEFORM BARS 
+ const waveformEl = document.getElementById('waveform');
+ const barCount = 48;
+ const heights = [20,30,45,60,80,90,70,50,35,25,40,65,85,100,90,75,60,45,55,70,85,95,80,60,45,55,70,85,95,80,60,45,30,40,60,75,90,80,65,50,38,55,70,80,90,75,55,35];
+ heights.forEach((h, i) => {
+ const bar = document.createElement('span');
+ bar.style.height = h + '%';
+ bar.style.animationDelay = (i * 0.04) + 's';
+ bar.style.opacity = 0.3 + (h / 200);
+ waveformEl.appendChild(bar);
+ });
 
-  // â”€â”€ MODAL LOGIC â”€â”€
-  function openModal(id) {
-    document.getElementById('modal-' + id).classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-  function closeModal(id) {
-    document.getElementById('modal-' + id).classList.remove('open');
-    document.body.style.overflow = '';
-  }
-  document.querySelectorAll('.modal-overlay').forEach(overlay => {
-    overlay.addEventListener('click', e => {
-      if (e.target === overlay) {
-        overlay.classList.remove('open');
-        document.body.style.overflow = '';
-      }
-    });
-  });
+ // MODAL LOGIC 
+ function openModal(id) {
+ document.getElementById('modal-' + id).classList.add('open');
+ document.body.style.overflow = 'hidden';
+ }
+ function closeModal(id) {
+ document.getElementById('modal-' + id).classList.remove('open');
+ document.body.style.overflow = '';
+ }
+ document.querySelectorAll('.modal-overlay').forEach(overlay => {
+ overlay.addEventListener('click', e => {
+ if (e.target === overlay) {
+ overlay.classList.remove('open');
+ document.body.style.overflow = '';
+ }
+ });
+ });
 
-  // â”€â”€ STEM FILE HANDLER â”€â”€
-  function handleStemFile(input) {
-    if (input.files[0]) {
-      document.getElementById('stem-filename').textContent = 'âœ“ ' + input.files[0].name;
-    }
-  }
+ // STEM FILE HANDLER 
+ function handleStemFile(input) {
+ if (input.files[0]) {
+ document.getElementById('stem-filename').textContent = ' ' + input.files[0].name;
+ }
+ }
 
-  // â”€â”€ SIMULATE PROCESSING â”€â”€
-  function simulateProcess(btnId, loadingText, doneText) {
-    const btn = document.getElementById(btnId);
-    const resultId = btnId.replace('-btn', '-result');
-    const result = document.getElementById(resultId);
-    btn.textContent = 'â³ ' + loadingText;
-    if (result) result.textContent = '';
-    setTimeout(() => {
-      btn.textContent = doneText.includes('âœ…') ? 'âœ… Done!' : 'âœ… Complete!';
-      if (result) result.textContent = doneText;
-      setTimeout(() => { btn.textContent = btn.textContent.includes('Download') ? 'â¬‡ï¸ Convert & Download' : 'âš¡ Separate Stems'; }, 4000);
-    }, 2200);
-  }
+ // SIMULATE PROCESSING 
+ function simulateProcess(btnId, loadingText, doneText) {
+ const btn = document.getElementById(btnId);
+ const resultId = btnId.replace('-btn', '-result');
+ const result = document.getElementById(resultId);
+ btn.textContent = ' ' + loadingText;
+ if (result) result.textContent = '';
+ setTimeout(() => {
+ btn.textContent = doneText.includes('') ? ' Done!' : ' Complete!';
+ if (result) result.textContent = doneText;
+ setTimeout(() => { btn.textContent = btn.textContent.includes('Download') ? 'Convert & Download' : 'Separate Stems'; }, 4000);
+ }, 2200);
+ }
 
-  // â”€â”€ VIBE CHECK â”€â”€
-  const tagColors = ['#00e5a0','#7b61ff','#ff4d6d','#ffc738','#00cfff','#ff9900','#e040fb'];
-  let selectedVibeFile = null;
+ // VIBE CHECK 
+ const tagColors = ['#00e5a0','#7b61ff','#ff4d6d','#ffc738','#00cfff','#ff9900','#e040fb'];
+ let selectedVibeFile = null;
 
-  function handleVibeFile(input) {
-    const status = document.getElementById('vibe-status');
-    if (input.files && input.files[0]) {
-      selectedVibeFile = input.files[0];
-      status.textContent = `âœ“ File ready: ${selectedVibeFile.name}`;
-      status.style.color = 'var(--accent)';
-    }
-  }
+ function handleVibeFile(input) {
+ const status = document.getElementById('vibe-status');
+ if (input.files && input.files[0]) {
+ selectedVibeFile = input.files[0];
+ status.textContent = ` File ready: ${selectedVibeFile.name}`;
+ status.style.color = 'var(--accent)';
+ }
+ }
 
-  function energyLabelFromScore(score) {
-    if (score >= 80) return `${score}% â€” Peak Energy`;
-    if (score >= 60) return `${score}% â€” Upbeat & Driving`;
-    if (score >= 40) return `${score}% â€” Balanced / Mid Energy`;
-    return `${score}% â€” Mellow & Relaxed`;
-  }
+ function energyLabelFromScore(score) {
+ if (score >= 80) return `${score}% Peak Energy`;
+ if (score >= 60) return `${score}% Upbeat & Driving`;
+ if (score >= 40) return `${score}% Balanced / Mid Energy`;
+ return `${score}% Mellow & Relaxed`;
+ }
 
-  function renderConfidenceTags(container, items, keyName) {
-    container.innerHTML = '';
-    (items || []).forEach((item, i) => {
-      const label = item[keyName];
-      const confidence = Math.round((item.confidence || 0) * 100);
-      const span = document.createElement('span');
-      span.className = 'vibe-tag';
-      span.textContent = `${label} (${confidence}%)`;
-      const color = tagColors[i % tagColors.length];
-      span.style.background = color + '18';
-      span.style.border = '1px solid ' + color + '44';
-      span.style.color = color;
-      container.appendChild(span);
-    });
-  }
+ function renderConfidenceTags(container, items, keyName) {
+ container.innerHTML = '';
+ (items || []).forEach((item, i) => {
+ const label = item[keyName];
+ const confidence = Math.round((item.confidence || 0) * 100);
+ const span = document.createElement('span');
+ span.className = 'vibe-tag';
+ span.textContent = `${label} (${confidence}%)`;
+ const color = tagColors[i % tagColors.length];
+ span.style.background = color + '18';
+ span.style.border = '1px solid ' + color + '44';
+ span.style.color = color;
+ container.appendChild(span);
+ });
+ }
 
-  async function generateVibeCheck() {
-    const btn = document.getElementById('vibe-btn');
-    const status = document.getElementById('vibe-status');
-    const tagsArea = document.getElementById('vibe-tags-area');
-    const metricsWrap = document.getElementById('vibe-metrics');
+ async function generateVibeCheck() {
+ const btn = document.getElementById('vibe-btn');
+ const status = document.getElementById('vibe-status');
+ const tagsArea = document.getElementById('vibe-tags-area');
+ const metricsWrap = document.getElementById('vibe-metrics');
 
-    if (!selectedVibeFile) {
-      status.textContent = 'Please upload an audio file first (MP3, WAV, M4A, FLAC).';
-      status.style.color = 'var(--accent2)';
-      return;
-    }
+ if (!selectedVibeFile) {
+ status.textContent = 'Please upload an audio file first (MP3, WAV, M4A, FLAC).';
+ status.style.color = 'var(--accent2)';
+ return;
+ }
 
-    const allowedExt = /\.(mp3|wav|m4a|flac)$/i.test(selectedVibeFile.name || '');
-    if (!allowedExt) {
-      status.textContent = 'Unsupported format. Please upload MP3, WAV, M4A, or FLAC.';
-      status.style.color = 'var(--accent2)';
-      return;
-    }
+ const allowedExt = /\.(mp3|wav|m4a|flac)$/i.test(selectedVibeFile.name || '');
+ if (!allowedExt) {
+ status.textContent = 'Unsupported format. Please upload MP3, WAV, M4A, or FLAC.';
+ status.style.color = 'var(--accent2)';
+ return;
+ }
 
-    if (selectedVibeFile.size > 40 * 1024 * 1024) {
-      status.textContent = 'File too large. Please trim/export under 40MB for analysis.';
-      status.style.color = 'var(--accent2)';
-      return;
-    }
+ if (selectedVibeFile.size > 40 * 1024 * 1024) {
+ status.textContent = 'File too large. Please trim/export under 40MB for analysis.';
+ status.style.color = 'var(--accent2)';
+ return;
+ }
 
-    btn.textContent = 'â³ Analyzing audio...';
-    status.textContent = 'Uploading and extracting vibe features...';
-    status.style.color = 'var(--muted)';
-    tagsArea.style.display = 'none';
-    metricsWrap.style.display = 'none';
+ btn.textContent = ' Analyzing audio...';
+ status.textContent = 'Uploading and extracting vibe features...';
+ status.style.color = 'var(--muted)';
+ tagsArea.style.display = 'none';
+ metricsWrap.style.display = 'none';
 
-    try {
-      const body = new FormData();
-      body.append('file', selectedVibeFile, selectedVibeFile.name);
+ try {
+ const body = new FormData();
+ body.append('file', selectedVibeFile, selectedVibeFile.name);
 
-      const resp = await fetch('/api/vibe-analyze', {
-        method: 'POST',
-        body,
-      });
+ const resp = await fetch('/api/vibe-analyze', {
+ method: 'POST',
+ body,
+ });
 
-      const data = await resp.json();
-      if (!resp.ok || !data.ok) {
-        throw new Error(data.error || data.guidance || 'Vibe analysis failed');
-      }
+ const data = await resp.json();
+ if (!resp.ok || !data.ok) {
+ throw new Error(data.error || data.guidance || 'Vibe analysis failed');
+ }
 
-      const tagsEl = document.getElementById('vibe-tags');
-      const genresEl = document.getElementById('vibe-genres');
-      const energyEl = document.getElementById('vibe-energy');
-      const energyLabel = document.getElementById('vibe-energy-label');
-      const metricsGrid = document.getElementById('vibe-metrics-grid');
+ const tagsEl = document.getElementById('vibe-tags');
+ const genresEl = document.getElementById('vibe-genres');
+ const energyEl = document.getElementById('vibe-energy');
+ const energyLabel = document.getElementById('vibe-energy-label');
+ const metricsGrid = document.getElementById('vibe-metrics-grid');
 
-      renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
-      renderConfidenceTags(genresEl, data.genre_hints, 'genre');
+ renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
+ renderConfidenceTags(genresEl, data.genre_hints, 'genre');
 
-      metricsGrid.innerHTML = `
-        <div><div style="font-size:11px;color:var(--muted);">BPM</div><div style="margin-top:3px;">${data.bpm ?? '-'} </div></div>
-        <div><div style="font-size:11px;color:var(--muted);">Key / Scale</div><div style="margin-top:3px;">${data.key || '-'} ${data.scale || ''}</div></div>
-        <div><div style="font-size:11px;color:var(--muted);">Energy</div><div style="margin-top:3px;">${score}%</div></div>
-      `;
+ metricsGrid.innerHTML = `
+ <div><div style="font-size:11px;color:var(--muted);">BPM</div><div style="margin-top:3px;">${data.bpm ?? '-'} </div></div>
+ <div><div style="font-size:11px;color:var(--muted);">Key / Scale</div><div style="margin-top:3px;">${data.key || '-'} ${data.scale || ''}</div></div>
+ <div><div style="font-size:11px;color:var(--muted);">Energy</div><div style="margin-top:3px;">${score}%</div></div>
+ `;
 
-      const score = Number(data.energy_score || 0);
-      energyEl.style.width = `${score}%`;
-      energyLabel.textContent = energyLabelFromScore(score);
-      metricsWrap.style.display = 'block';
-      tagsArea.style.display = 'block';
-      status.textContent = 'Analysis complete.';
-      status.style.color = 'var(--accent3)';
-    } catch (err) {
-      status.textContent = `Analysis failed: ${err.message}`;
-      status.style.color = 'var(--accent2)';
-    } finally {
-      btn.textContent = 'Analyze Vibe';
-    }
-  }
+ const score = Number(data.energy_score || 0);
+ energyEl.style.width = `${score}%`;
+ energyLabel.textContent = energyLabelFromScore(score);
+ metricsWrap.style.display = 'block';
+ tagsArea.style.display = 'block';
+ status.textContent = 'Analysis complete.';
+ status.style.color = 'var(--accent3)';
+ } catch (err) {
+ status.textContent = `Analysis failed: ${err.message}`;
+ status.style.color = 'var(--accent2)';
+ } finally {
+ btn.textContent = 'Analyze Vibe';
+ }
+ }
 
-  // â”€â”€ SONG RECOGNITION â”€â”€
-  const songs = [
-    { title: 'HUMBLE.', artist: 'Kendrick Lamar' },
-    { title: 'Blinding Lights', artist: 'The Weeknd' },
-    { title: 'Murder on My Mind', artist: 'YNW Melly' },
-    { title: 'God\'s Plan', artist: 'Drake' },
-    { title: 'Essence', artist: 'Wizkid ft. Tems' },
-    { title: 'Levitating', artist: 'Dua Lipa' },
-  ];
-  const platforms = [
-    { key: 'spotify', name: 'Spotify' },
-    { key: 'apple_music', name: 'Apple Music' },
-    { key: 'youtube', name: 'YouTube' },
-    { key: 'soundcloud', name: 'SoundCloud' },
-  ];
+ // SONG RECOGNITION 
+ const songs = [
+ { title: 'HUMBLE.', artist: 'Kendrick Lamar' },
+ { title: 'Blinding Lights', artist: 'The Weeknd' },
+ { title: 'Murder on My Mind', artist: 'YNW Melly' },
+ { title: 'God\'s Plan', artist: 'Drake' },
+ { title: 'Essence', artist: 'Wizkid ft. Tems' },
+ { title: 'Levitating', artist: 'Dua Lipa' },
+ ];
+ const platforms = [
+ { key: 'spotify', name: 'Spotify' },
+ { key: 'apple_music', name: 'Apple Music' },
+ { key: 'youtube', name: 'YouTube' },
+ { key: 'soundcloud', name: 'SoundCloud' },
+ ];
 
-  let selectedRecogFile = null;
-  let recordedSnippetReady = false;
+ let selectedRecogFile = null;
+ let recordedSnippetReady = false;
 
-  async function recognizeSong() {
-    const btn = document.getElementById('recog-btn');
-    const status = document.getElementById('recog-file-status');
-    const url = (document.getElementById('recog-url').value || '').trim();
+ async function recognizeSong() {
+ const btn = document.getElementById('recog-btn');
+ const status = document.getElementById('recog-file-status');
+ const url = (document.getElementById('recog-url').value || '').trim();
 
-    if (!selectedRecogFile && !recordedSnippetReady && !url) {
-      status.textContent = 'Please upload a file, record a snippet, or paste a URL first.';
-      status.style.color = 'var(--accent2)';
-      return;
-    }
+ if (!selectedRecogFile && !recordedSnippetReady && !url) {
+ status.textContent = 'Please upload a file, record a snippet, or paste a URL first.';
+ status.style.color = 'var(--accent2)';
+ return;
+ }
 
-    btn.textContent = 'Processing audio...';
-    status.style.color = 'var(--muted)';
+ btn.textContent = 'Processing audio...';
+ status.style.color = 'var(--muted)';
 
-    if (selectedRecogFile) {
-      const allowed = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a'];
-      const extAllowed = /\.(mp3|wav|flac|m4a)$/i.test(selectedRecogFile.name);
-      const mimeAllowed = allowed.includes(selectedRecogFile.type);
-      if (!extAllowed && !mimeAllowed) {
-        status.textContent = 'Unsupported file format. Please use MP3, WAV, FLAC, or M4A.';
-        status.style.color = 'var(--accent2)';
-        btn.textContent = 'Identify Song';
-        return;
-      }
-      if (selectedRecogFile.size > 100 * 1024 * 1024) {
-        status.textContent = 'File is too large. Max supported size is 100MB.';
-        status.style.color = 'var(--accent2)';
-        btn.textContent = 'Identify Song';
-        return;
-      }
-    }
+ if (selectedRecogFile) {
+ const allowed = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a'];
+ const extAllowed = /\.(mp3|wav|flac|m4a)$/i.test(selectedRecogFile.name);
+ const mimeAllowed = allowed.includes(selectedRecogFile.type);
+ if (!extAllowed && !mimeAllowed) {
+ status.textContent = 'Unsupported file format. Please use MP3, WAV, FLAC, or M4A.';
+ status.style.color = 'var(--accent2)';
+ btn.textContent = 'Identify Song';
+ return;
+ }
+ if (selectedRecogFile.size > 100 * 1024 * 1024) {
+ status.textContent = 'File is too large. Max supported size is 100MB.';
+ status.style.color = 'var(--accent2)';
+ btn.textContent = 'Identify Song';
+ return;
+ }
+ }
 
-    try {
-      const body = new FormData();
-      if (selectedRecogFile) {
-        body.append('file', selectedRecogFile, selectedRecogFile.name);
-      } else if (url) {
-        body.append('url', url);
-      }
+ try {
+ const body = new FormData();
+ if (selectedRecogFile) {
+ body.append('file', selectedRecogFile, selectedRecogFile.name);
+ } else if (url) {
+ body.append('url', url);
+ }
 
-      const resp = await fetch('/api/recognize', {
-        method: 'POST',
-        body,
-      });
-      const data = await resp.json();
+ const resp = await fetch('/api/recognize', {
+ method: 'POST',
+ body,
+ });
+ const data = await resp.json();
 
-      if (!resp.ok || !data.ok) {
-        if (resp.status === 404) {
-          document.getElementById('recog-result').style.display = 'none';
-          status.textContent = 'No exact match found. Try a 10-20 second clean chorus clip.';
-          status.style.color = 'var(--accent4)';
-          btn.textContent = 'Identify Song';
-          return;
-        }
-        throw new Error(data.error || 'Recognition failed');
-      }
+ if (!resp.ok || !data.ok) {
+ if (resp.status === 404) {
+ document.getElementById('recog-result').style.display = 'none';
+ status.textContent = 'No exact match found. Try a 10-20 second clean chorus clip.';
+ status.style.color = 'var(--accent4)';
+ btn.textContent = 'Identify Song';
+ return;
+ }
+ throw new Error(data.error || 'Recognition failed');
+ }
 
-      btn.textContent = 'Identify Song';
-      document.getElementById('recog-song').textContent = data.title || 'Unknown Title';
-      document.getElementById('recog-artist').textContent = data.artist || 'Unknown Artist';
+ btn.textContent = 'Identify Song';
+ document.getElementById('recog-song').textContent = data.title || 'Unknown Title';
+ document.getElementById('recog-artist').textContent = data.artist || 'Unknown Artist';
 
-      const linksEl = document.getElementById('platform-links');
-      linksEl.innerHTML = '';
-      platforms.forEach((p) => {
-        const link = data.links?.[p.key];
-        if (!link) return;
-        const div = document.createElement('div');
-        div.className = 'platform-link';
-        div.innerHTML = `<span class="platform-name">${p.name}</span><a class="platform-open" href="${link}" target="_blank" rel="noopener">Open →</a>`;
-        linksEl.appendChild(div);
-      });
+ const linksEl = document.getElementById('platform-links');
+ linksEl.innerHTML = '';
+ platforms.forEach((p) => {
+ const link = data.links?.[p.key];
+ if (!link) return;
+ const div = document.createElement('div');
+ div.className = 'platform-link';
+ div.innerHTML = `<span class="platform-name">${p.name}</span><a class="platform-open" href="${link}" target="_blank" rel="noopener">Open </a>`;
+ linksEl.appendChild(div);
+ });
 
-      document.getElementById('recog-result').style.display = 'block';
-      status.textContent = selectedRecogFile ? `Processed file: ${selectedRecogFile.name}` : 'Processed URL input.';
-      status.style.color = 'var(--accent4)';
-    } catch (err) {
-      btn.textContent = 'Identify Song';
-      status.textContent = `Recognition failed: ${err.message}`;
-      status.style.color = 'var(--accent2)';
-    }
-  }
+ document.getElementById('recog-result').style.display = 'block';
+ status.textContent = selectedRecogFile ? `Processed file: ${selectedRecogFile.name}` : 'Processed URL input.';
+ status.style.color = 'var(--accent4)';
+ } catch (err) {
+ btn.textContent = 'Identify Song';
+ status.textContent = `Recognition failed: ${err.message}`;
+ status.style.color = 'var(--accent2)';
+ }
+ }
 
-  function handleRecogFile(input) {
-    const status = document.getElementById('recog-file-status');
-    if (input.files && input.files[0]) {
-      selectedRecogFile = input.files[0];
-      recordedSnippetReady = false;
-      document.getElementById('recog-url').value = '';
-      status.textContent = `File ready: ${selectedRecogFile.name}`;
-      status.style.color = 'var(--accent)';
-    }
-  }
+ function handleRecogFile(input) {
+ const status = document.getElementById('recog-file-status');
+ if (input.files && input.files[0]) {
+ selectedRecogFile = input.files[0];
+ recordedSnippetReady = false;
+ document.getElementById('recog-url').value = '';
+ status.textContent = `File ready: ${selectedRecogFile.name}`;
+ status.style.color = 'var(--accent)';
+ }
+ }
 
-  let recording = false;
-  function startRecording() {
-    const btn = document.getElementById('rec-btn');
-    const status = document.getElementById('recog-file-status');
-    if (!recording) {
-      recording = true;
-      btn.style.borderColor = 'var(--accent2)';
-      btn.style.color = 'var(--accent2)';
-      btn.textContent = 'Stop Recording';
-      status.textContent = 'Recording snippet...';
-      status.style.color = 'var(--accent2)';
-    } else {
-      recording = false;
-      recordedSnippetReady = true;
-      selectedRecogFile = null;
-      document.getElementById('recog-file').value = '';
-      document.getElementById('recog-url').value = '';
-      btn.style.borderColor = '';
-      btn.style.color = '';
-      btn.textContent = 'Snippet captured';
-      status.textContent = 'Snippet ready for recognition.';
-      status.style.color = 'var(--accent)';
-      setTimeout(() => { btn.textContent = 'Record Snippet'; }, 2000);
-    }
-  }
+ let recording = false;
+ function startRecording() {
+ const btn = document.getElementById('rec-btn');
+ const status = document.getElementById('recog-file-status');
+ if (!recording) {
+ recording = true;
+ btn.style.borderColor = 'var(--accent2)';
+ btn.style.color = 'var(--accent2)';
+ btn.textContent = 'Stop Recording';
+ status.textContent = 'Recording snippet...';
+ status.style.color = 'var(--accent2)';
+ } else {
+ recording = false;
+ recordedSnippetReady = true;
+ selectedRecogFile = null;
+ document.getElementById('recog-file').value = '';
+ document.getElementById('recog-url').value = '';
+ btn.style.borderColor = '';
+ btn.style.color = '';
+ btn.textContent = 'Snippet captured';
+ status.textContent = 'Snippet ready for recognition.';
+ status.style.color = 'var(--accent)';
+ setTimeout(() => { btn.textContent = 'Record Snippet'; }, 2000);
+ }
+ }
 </script>
 </body>
 </html>
