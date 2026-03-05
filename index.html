@@ -94,6 +94,28 @@
     letter-spacing: 0.15em;
   }
 
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .nav-links a:hover {
+    color: var(--text);
+    border-color: var(--border);
+    background: rgba(255,255,255,0.02);
+  }
+
   /* ── HERO ── */
   .hero {
     position: relative;
@@ -579,6 +601,10 @@
     WAVECRAFT
   </div>
   <span class="tagline">Music Production Suite</span>
+  <div class="nav-links">
+    <a href="index.html#tools">Tools</a>
+    <a href="blog/index.html">Blog</a>
+  </div>
   <div class="header-badge">BETA v0.1</div>
 </header>
 
@@ -593,10 +619,10 @@
 </section>
 
 <!-- TOOLS GRID -->
-<section class="tools-grid">
+<section class="tools-grid" id="tools">
 
   <!-- STEM SEPARATOR -->
-  <div class="tool-card" data-tool="stem" onclick="openModal('stem')">
+  <div class="tool-card" id="tool-stem" data-tool="stem" onclick="openModal('stem')">
     <div class="tool-number">01 — STEM SEPARATOR</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -621,7 +647,7 @@
   </div>
 
   <!-- YOUTUBE TO MP3 -->
-  <div class="tool-card" data-tool="ytmp3" onclick="openModal('ytmp3')">
+  <div class="tool-card" id="tool-ytmp3" data-tool="ytmp3" onclick="openModal('ytmp3')">
     <div class="tool-number">02 — YT CONVERTER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -645,7 +671,7 @@
   </div>
 
   <!-- VIBE CHECKER -->
-  <div class="tool-card" data-tool="vibe" onclick="openModal('vibe')">
+  <div class="tool-card" id="tool-vibe" data-tool="vibe" onclick="openModal('vibe')">
     <div class="tool-number">03 — VIBE CHECKER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -671,7 +697,7 @@
   </div>
 
   <!-- SONG RECOGNITION -->
-  <div class="tool-card" data-tool="recog" onclick="openModal('recog')">
+  <div class="tool-card" id="tool-recog" data-tool="recog" onclick="openModal('recog')">
     <div class="tool-number">04 — SONG FINDER</div>
     <div class="tool-icon-wrap">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -699,7 +725,7 @@
 
 <!-- FOOTER -->
 <footer>
-  WAVECRAFT — MUSIC PRODUCTION SUITE &nbsp;·&nbsp; ALL RIGHTS RESERVED
+  WAVECRAFT — MUSIC PRODUCTION SUITE &nbsp;·&nbsp; <a href="blog/index.html" style="color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border);">Blog</a> &nbsp;·&nbsp; ALL RIGHTS RESERVED
 </footer>
 
 <!-- ════════════ MODALS ════════════ -->
