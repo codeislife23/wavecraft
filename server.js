@@ -246,7 +246,7 @@ function runYtDlp(moduleArgs, cwd) {
 }
 
 function downloadViaYtDlp(url, outDir, titleBase) {
-  const outputTemplate = path.join(outDir, `${titleBase}_%(id)s.%(ext)s`);
+  const outputTemplate = path.join(outDir, `${titleBase}.%(ext)s`);
   const args = [
     '--extract-audio',
     '--audio-format',
@@ -358,14 +358,19 @@ app.post('/api/ytmp3', async (req, res) => {
       cleanupFile(sourcePath);
       cleanupFile(outputPath);
       // Fallback: yt-dlp path (more resilient to YouTube signature changes)
-      const fallbackBase = `${Date.now()}_${title}`;
+      let fallbackTitle = downloadName || title;
+      try {
+        const fallbackPreview = getYtPreviewViaYtDlp(url);
+        fallbackTitle = sanitizeFileName(fallbackPreview.title || fallbackTitle) || fallbackTitle;
+      } catch (_) {}
+
+      const fallbackBase = `${Date.now()}_${fallbackTitle}`;
       try {
         outputPath = downloadViaYtDlp(url, tmpUploadDir, fallbackBase);
       } catch (fallbackErr) {
         throw new Error(`ytdl-core failed: ${primaryErr.message} | ${fallbackErr.message}`);
       }
-      const finalName = path.basename(outputPath, path.extname(outputPath));
-      downloadName = sanitizeFileName(finalName.replace(/^\d+_/, '')) || title;
+      downloadName = fallbackTitle;
     }
 
     res.download(outputPath, `${downloadName}.mp3`, (err) => {
