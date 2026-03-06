@@ -1166,6 +1166,7 @@
  const energyEl = document.getElementById('vibe-energy');
  const energyLabel = document.getElementById('vibe-energy-label');
  const metricsGrid = document.getElementById('vibe-metrics-grid');
+ const score = Number(data.energy_score || 0);
 
  renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
  renderConfidenceTags(genresEl, data.genre_hints, 'genre');
@@ -1176,7 +1177,6 @@
  <div><div style="font-size:11px;color:var(--muted);">Energy</div><div style="margin-top:3px;">${score}%</div></div>
  `;
 
- const score = Number(data.energy_score || 0);
  energyEl.style.width = `${score}%`;
  energyLabel.textContent = energyLabelFromScore(score);
  metricsWrap.style.display = 'block';
@@ -1331,7 +1331,6 @@
 </script>
 </body>
 </html>
-
 
 
 
