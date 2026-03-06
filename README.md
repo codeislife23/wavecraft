@@ -25,58 +25,152 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 
 ## 📝 TODO List
 
-### Core Features Integration
+> **Priority Guide:** 🔴 Critical | 🟡 High | 🟢 Medium | 🔵 Low
+
+---
+
+### 🔴 **PRIORITY 1: Critical (Must Have Before Launch)**
+
+#### Feature Status Updates
+- [x] **YouTube → MP3 Backend** ✅ *COMPLETED*
+  - ytdl-core + yt-dlp implemented
+  - Format conversion working
+  - Metadata extraction functional
+  
+- [x] **Song Recognition Backend** ✅ *COMPLETED*
+  - ACRCloud API integrated
+  - Upload and URL recognition working
+
+- [ ] **Music Vibe Checker Backend** 🚧 *needs verification*
+  - Python script exists (`vibe_analyzer.py`)
+  - Verify frontend-backend integration
+  - Test end-to-end workflow
+
+#### Environment & Configuration
+- [ ] Create `.env.example` file with all required variables
+- [ ] Document ACRCloud API setup (ACR_HOST, ACR_ACCESS_KEY, ACR_ACCESS_SECRET)
+- [ ] Document Python environment setup
+- [ ] CORS configuration for production
+
+#### Security & Hardening
+- [ ] Rate limiting (express-rate-limit)
+- [ ] Input validation and sanitization
+- [ ] Malicious file detection
+- [ ] HTTPS-only enforcement
+- [ ] Security headers (helmet.js)
+- [ ] API key rotation strategy
+
+#### Error Handling & Logging
+- [ ] Centralized error handling middleware
+- [ ] Winston or Pino logging setup
+- [ ] Request/response logging
+- [ ] Failed upload cleanup
+- [ ] Error monitoring (Sentry integration)
+
+#### File Management
+- [ ] Automatic temp file cleanup (cron job)
+- [ ] Storage quota management
+- [ ] File retention policies
+- [ ] Orphaned file detection
+
+---
+
+### 🟡 **PRIORITY 2: High (Needed for Production)**
+
+#### Deployment & DevOps
+- [ ] Write deployment guide (Nginx reverse proxy)
+- [ ] PM2 configuration for process management
+- [ ] Systemd service for auto-restart
+- [ ] SSL/HTTPS certificate (Let's Encrypt)
+- [ ] Domain/subdomain configuration
+- [ ] Docker containerization (production Dockerfile)
+- [ ] CI/CD pipeline (GitHub Actions)
+
+#### Testing
+- [ ] Unit tests for API endpoints (Jest/Mocha)
+- [ ] Integration tests for file uploads
+- [ ] Python script testing (pytest)
+- [ ] Load testing for concurrent uploads
+- [ ] End-to-end testing (Playwright)
+
+#### Documentation
+- [ ] API documentation (Swagger/OpenAPI)
+- [ ] Developer setup guide
+- [ ] Architecture diagram
+- [ ] Troubleshooting guide
+- [ ] Contributing guidelines
+
+#### Monitoring & Analytics
+- [ ] Server uptime monitoring (Uptime Robot, Pingdom)
+- [ ] Application performance monitoring (New Relic, DataDog)
+- [ ] User analytics (Google Analytics, Plausible)
+- [ ] Error tracking dashboard
+- [ ] API usage metrics
+
+---
+
+### 🟢 **PRIORITY 3: Medium (Important, Can Wait)**
+
+#### Core Features - Remaining Tools
 - [ ] **Stem Separator Backend Integration**
   - Research AI models (Spleeter, Demucs, Open-Unmix)
+  - Determine server requirements (CPU/GPU, RAM, storage)
+  - Cost analysis (AWS/GCP/Azure/DigitalOcean)
   - Implement processing pipeline
   - Add queue system for batch processing
   - Wire frontend to backend API
-  
-- [ ] **YouTube → MP3 Backend Integration**
-  - Implement yt-dlp or youtube-dl wrapper
-  - Add format conversion (MP3, WAV, AAC)
-  - Handle metadata extraction
-  - Wire frontend to backend API
 
-- [ ] **Music Vibe Checker Backend Integration** 🚧 *in progress*
-  - Integrate audio analysis library (Essentia/librosa)
-  - BPM, key, scale detection
-  - Mood tags and energy scoring
-  - Wire frontend to backend API
-
-- [ ] **Song Recognition Backend Integration** 🚧 *in progress*
-  - Choose API (Shazam, ACRCloud, AudD)
-  - Implement recognition endpoint
-  - Handle audio upload and URL input
-  - Wire frontend to backend API
-
-### Infrastructure & Hosting
-- [ ] **Find Server Requirements for Stem Separator**
-  - CPU/GPU requirements for AI models
-  - RAM and storage needs
-  - Estimated processing time per track
-  - Cost analysis (AWS/GCP/Azure/DigitalOcean)
-  - Docker containerization strategy
-
-### Authentication & Payments
-- [ ] **Add OAuth with Supabase**
+#### Authentication & Payments
+- [ ] **OAuth with Supabase**
   - User registration and login
   - Social auth (Google, GitHub, etc.)
   - Session management
   - User profile storage
 
-- [ ] **Payment Processor (Stripe)**
+- [ ] **Stripe Payment Processor**
   - Subscription tiers (Free, Pro, Enterprise)
   - One-time credits system
   - Payment history and invoices
   - Usage tracking and limits
 
-### Future Enhancements
-- [ ] Rate limiting and abuse prevention
+#### Database Setup *(if adding auth/payments)*
+- [ ] Choose database (PostgreSQL recommended)
+- [ ] Schema design (users, uploads, payments)
+- [ ] Database migrations setup
+- [ ] Backup and restore procedures
+- [ ] Connection pooling
+
+#### Legal & Compliance
+- [ ] Terms of Service page
+- [ ] Privacy Policy page
+- [ ] DMCA takedown policy
+- [ ] Cookie consent banner
+- [ ] Data retention policy
+- [ ] GDPR compliance (if EU users)
+
+---
+
+### 🔵 **PRIORITY 4: Low (Nice to Have)**
+
+#### Performance & Optimization
+- [ ] Response caching (Redis)
+- [ ] CDN setup for static assets
+- [ ] Image optimization (blog images)
+- [ ] Lazy loading for frontend
+- [ ] Gzip/Brotli compression
+
+#### Blog Enhancements
+- [ ] SEO meta tags for all posts
+- [ ] Sitemap.xml generation
+- [ ] RSS feed
+- [ ] Social media preview cards
+- [ ] Related posts section
+- [ ] Comments system (Disqus, Giscus)
+
+#### Future Enhancements
 - [ ] Cloud storage integration (S3/Supabase Storage)
 - [ ] Batch processing UI
 - [ ] API key management for developers
-- [ ] Analytics dashboard
 - [ ] Email notifications
 - [ ] Mobile-responsive improvements
 - [ ] Progressive Web App (PWA) conversion
