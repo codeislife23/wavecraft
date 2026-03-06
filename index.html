@@ -751,21 +751,21 @@
  <div class="field">
  <label>Select Stems to Isolate</label>
  <div class="stems-grid">
- <label class="stem-option"><input type="checkbox" checked> Vocals</label>
- <label class="stem-option"><input type="checkbox" checked> Drums</label>
- <label class="stem-option"><input type="checkbox"> Bass</label>
- <label class="stem-option"><input type="checkbox"> Melody / Other</label>
+ <label class="stem-option"><input type="checkbox" id="stem-opt-vocals" checked> Vocals</label>
+ <label class="stem-option"><input type="checkbox" id="stem-opt-drums" checked> Drums</label>
+ <label class="stem-option"><input type="checkbox" id="stem-opt-bass"> Bass</label>
+ <label class="stem-option"><input type="checkbox" id="stem-opt-other"> Melody / Other</label>
  </div>
  </div>
  <div class="field">
  <label>Output Format</label>
- <select>
- <option>WAV (Lossless)</option>
- <option>MP3 320kbps</option>
- <option>FLAC</option>
+ <select id="stem-format">
+ <option value="wav">WAV (Lossless)</option>
+ <option value="mp3">MP3</option>
+ <option value="flac">FLAC</option>
  </select>
  </div>
- <button class="btn-primary btn-green" onclick="simulateProcess('stem-btn', 'Separating stems...', 'Stems ready! Download links would appear here.')">
+ <button class="btn-primary btn-green" onclick="separateStems()">
  <span id="stem-btn">Separate Stems</span>
  </button>
  <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
@@ -925,9 +925,100 @@
  });
 
  // STEM FILE HANDLER 
+ let selectedStemFile = null;
+
  function handleStemFile(input) {
+ const nameEl = document.getElementById('stem-filename');
+ const resultEl = document.getElementById('stem-result');
  if (input.files[0]) {
- document.getElementById('stem-filename').textContent = ' ' + input.files[0].name;
+ selectedStemFile = input.files[0];
+ nameEl.textContent = ' ' + selectedStemFile.name;
+ resultEl.textContent = '';
+ }
+ }
+
+ function getSelectedStemTargets() {
+ const stems = [];
+ if (document.getElementById('stem-opt-vocals')?.checked) stems.push('vocals');
+ if (document.getElementById('stem-opt-drums')?.checked) stems.push('drums');
+ if (document.getElementById('stem-opt-bass')?.checked) stems.push('bass');
+ if (document.getElementById('stem-opt-other')?.checked) stems.push('other');
+ return stems;
+ }
+
+ async function separateStems() {
+ const btn = document.getElementById('stem-btn');
+ const result = document.getElementById('stem-result');
+ const format = (document.getElementById('stem-format')?.value || 'wav').toLowerCase();
+ const stems = getSelectedStemTargets();
+
+ if (!selectedStemFile) {
+ result.textContent = 'Please upload an audio file first.';
+ return;
+ }
+
+ if (!/\.(mp3|wav|m4a|flac)$/i.test(selectedStemFile.name || '')) {
+ result.textContent = 'Unsupported format. Please upload MP3, WAV, M4A, or FLAC.';
+ return;
+ }
+
+ if (selectedStemFile.size > 100 * 1024 * 1024) {
+ result.textContent = 'File too large. Max supported size is 100MB.';
+ return;
+ }
+
+ if (!stems.length) {
+ result.textContent = 'Select at least one stem to isolate.';
+ return;
+ }
+
+ btn.textContent = 'Separating stems...';
+ result.textContent = 'Uploading audio and running HT-Demucs. This can take a bit.';
+
+ try {
+ const body = new FormData();
+ body.append('file', selectedStemFile, selectedStemFile.name);
+ body.append('format', format);
+ stems.forEach((stem) => body.append('stems', stem));
+
+ const resp = await fetch('/api/stem-separate', {
+ method: 'POST',
+ body,
+ });
+
+ if (!resp.ok) {
+ let msg = 'Stem separation failed.';
+ try {
+ const err = await resp.json();
+ msg = err.error || err.guidance || msg;
+ } catch (_) {}
+ throw new Error(msg);
+ }
+
+ const blob = await resp.blob();
+ const safeBase = (selectedStemFile.name || 'track')
+ .replace(/\.[^/.]+$/, '')
+ .replace(/[\\/:*?"<>|]+/g, '_')
+ .replace(/\s+/g, '_')
+ .slice(0, 80) || 'track';
+ const zipName = `${safeBase}_stems.zip`;
+ const dlUrl = window.URL.createObjectURL(new File([blob], zipName, { type: 'application/zip' }));
+ const a = document.createElement('a');
+ a.href = dlUrl;
+ a.download = zipName;
+ a.style.display = 'none';
+ document.body.appendChild(a);
+ a.click();
+ setTimeout(() => {
+ window.URL.revokeObjectURL(dlUrl);
+ a.remove();
+ }, 15000);
+
+ result.textContent = 'Stem separation complete. ZIP download started.';
+ } catch (e) {
+ result.textContent = `Stem separation failed: ${e.message}`;
+ } finally {
+ btn.textContent = 'Separate Stems';
  }
  }
 
@@ -1331,6 +1422,5 @@
 </script>
 </body>
 </html>
-
 
 

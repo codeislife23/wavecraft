@@ -30,11 +30,18 @@ const allowedAudioMimes = new Set([
 ]);
 
 const VIBE_MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+const STEM_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 const upload = multer({
   dest: tmpUploadDir,
   limits: {
     fileSize: VIBE_MAX_UPLOAD_BYTES,
+  },
+});
+const uploadStem = multer({
+  dest: tmpUploadDir,
+  limits: {
+    fileSize: STEM_MAX_UPLOAD_BYTES,
   },
 });
 
@@ -63,6 +70,11 @@ function isSupportedAudio(file) {
 function cleanupFile(filePath) {
   if (!filePath) return;
   fs.unlink(filePath, () => {});
+}
+
+function cleanupDir(dirPath) {
+  if (!dirPath) return;
+  fs.rm(dirPath, { recursive: true, force: true }, () => {});
 }
 
 function resolvePythonExecutable() {
@@ -117,6 +129,93 @@ function runVibeAnalysis(audioFilePath) {
       }
 
       resolve(parsed);
+    });
+  });
+}
+
+function normalizeStemSelections(input) {
+  const values = Array.isArray(input) ? input : [input];
+  const allowed = new Set(['vocals', 'drums', 'bass', 'other']);
+  const selected = [];
+
+  for (const raw of values) {
+    const stem = (raw || '').toString().trim().toLowerCase();
+    if (!allowed.has(stem) || selected.includes(stem)) continue;
+    selected.push(stem);
+  }
+
+  return selected.length ? selected : ['vocals', 'drums'];
+}
+
+function runStemSeparation(audioFilePath, stems, outputFormat = 'wav') {
+  return new Promise((resolve, reject) => {
+    const separatorScript = path.join(__dirname, 'scripts', 'stem_separator.py');
+    const pythonBin = resolvePythonExecutable();
+    const jobDir = path.join(
+      tmpUploadDir,
+      `stem_job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    );
+    fs.mkdirSync(jobDir, { recursive: true });
+
+    const child = spawn(
+      pythonBin,
+      [separatorScript, audioFilePath, jobDir, stems.join(','), outputFormat],
+      {
+        cwd: __dirname,
+        windowsHide: true,
+      }
+    );
+
+    let stdout = '';
+    let stderr = '';
+
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+
+    child.on('error', (error) => {
+      cleanupDir(jobDir);
+      reject(new Error(`Failed to run stem separator: ${error.message}`));
+    });
+
+    child.on('close', (code) => {
+      if (!stdout.trim()) {
+        cleanupDir(jobDir);
+        reject(new Error(`Stem separator returned no output. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(stdout);
+      } catch (_) {
+        cleanupDir(jobDir);
+        reject(new Error(`Stem separator returned invalid JSON. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      if (code !== 0 || !parsed.ok) {
+        cleanupDir(jobDir);
+        const errorMsg = parsed.error || `Stem separation failed with code ${code}`;
+        const details = parsed.details ? ` | details: ${parsed.details}` : '';
+        reject(new Error(`${errorMsg}${details}${stderr ? ` | ${stderr}` : ''}`));
+        return;
+      }
+
+      if (!parsed.zip_path || !fs.existsSync(parsed.zip_path)) {
+        cleanupDir(jobDir);
+        reject(new Error('Stem separator completed but no zip output was produced.'));
+        return;
+      }
+
+      resolve({
+        ...parsed,
+        job_dir: jobDir,
+      });
     });
   });
 }
@@ -391,6 +490,59 @@ app.post('/api/ytmp3', async (req, res) => {
   }
 });
 
+app.post('/api/stem-separate', uploadStem.single('file'), async (req, res) => {
+  let separation = null;
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Please upload an audio file for stem separation.',
+      });
+    }
+
+    if (!isSupportedAudio(req.file)) {
+      cleanupFile(req.file.path);
+      return res.status(400).json({
+        ok: false,
+        error: 'Unsupported file type.',
+        guidance: 'Use one of: .mp3, .wav, .m4a, .flac',
+      });
+    }
+
+    if (req.file.size > STEM_MAX_UPLOAD_BYTES) {
+      cleanupFile(req.file.path);
+      return res.status(413).json({
+        ok: false,
+        error: 'File too large for stem separation.',
+        guidance: 'Please keep uploads under 100MB.',
+      });
+    }
+
+    const selectedStems = normalizeStemSelections(req.body?.stems);
+    const outputFormat = (req.body?.format || 'wav').toString().trim().toLowerCase();
+    separation = await runStemSeparation(req.file.path, selectedStems, outputFormat);
+    cleanupFile(req.file.path);
+
+    const baseName = sanitizeFileName(path.parse(req.file.originalname || 'track').name || 'track');
+    const downloadName = `${baseName}_stems.zip`;
+
+    return res.download(separation.zip_path, downloadName, (err) => {
+      cleanupDir(separation?.job_dir);
+      if (err) {
+        console.error('Stem download error:', err.message);
+      }
+    });
+  } catch (err) {
+    cleanupFile(req.file?.path);
+    cleanupDir(separation?.job_dir);
+    return res.status(500).json({
+      ok: false,
+      error: err.message || 'Stem separation failed.',
+      guidance: 'Install demucs dependencies and retry with a short MP3/WAV file.',
+    });
+  }
+});
+
 app.post('/api/vibe-analyze', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
@@ -551,10 +703,12 @@ app.post('/api/recognize', upload.single('file'), async (req, res) => {
 
 app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    const isStemRoute = req.path === '/api/stem-separate';
+    const sizeGuidance = isStemRoute ? 'Please keep uploads under 100MB.' : 'Please keep uploads under 40MB.';
     return res.status(413).json({
       ok: false,
       error: 'Uploaded file exceeds max size.',
-      guidance: 'Please keep uploads under 40MB.',
+      guidance: sizeGuidance,
     });
   }
 

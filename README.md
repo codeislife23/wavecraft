@@ -6,7 +6,7 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 
 ## 🎵 Features
 
-- **Stem Separator** (UI prototype)
+- **Stem Separator** (**real backend integration**, HT-Demucs)
 - **YouTube → MP3** (UI prototype)
 - **Music Vibe Checker** (**real backend integration**)
 - **Song Recognition** (ACRCloud-backed)
@@ -18,6 +18,8 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 - Audio analysis: Python (`scripts/vibe_analyzer.py`)
   - Primary: **Essentia**
   - Fallback: **librosa**
+- Stem separation: Python (`scripts/stem_separator.py`)
+  - Model: **HT-Demucs**
 
 > **⚠️ Note:** This project is built to be run on a **Linux server**. While some components may work on other platforms, the backend infrastructure and audio processing tools are optimized for Linux environments.
 
@@ -41,10 +43,10 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
   - ACRCloud API integrated
   - Upload and URL recognition working
 
-- [ ] **Music Vibe Checker Backend** 🚧 *needs verification*
-  - Python script exists (`vibe_analyzer.py`)
-  - Verify frontend-backend integration
-  - Test end-to-end workflow
+- [x] **Music Vibe Checker Backend** ✅ *COMPLETED*
+  - Python script integrated (`vibe_analyzer.py`)
+  - Frontend-backend flow live
+  - End-to-end tested
 
 #### Environment & Configuration
 - [ ] Create `.env.example` file with all required variables
@@ -112,12 +114,11 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 ### 🟢 **PRIORITY 3: Medium (Important, Can Wait)**
 
 #### Core Features - Remaining Tools
-- [ ] **Stem Separator Backend Integration**
-  - Research AI models (Spleeter, Demucs, Open-Unmix)
-  - Determine server requirements (CPU/GPU, RAM, storage)
-  - Cost analysis (AWS/GCP/Azure/DigitalOcean)
-  - Implement processing pipeline
-  - Add queue system for batch processing
+- [x] **Stem Separator Backend Integration** ✅ *COMPLETED*
+  - HT-Demucs pipeline implemented
+  - `/api/stem-separate` endpoint live
+  - Frontend upload + stem selection + ZIP download wired
+  - Queue system for batch processing (future improvement)
   - Wire frontend to backend API
 
 #### Authentication & Payments
@@ -334,6 +335,21 @@ pip install librosa numpy
 
 > The API will still run via fallback and explicitly return `analysis_backend: "fallback"`.
 
+### 3b) Install stem-separation dependencies (HT-Demucs)
+
+```powershell
+pip install -r requirements-stems.txt
+```
+
+For CPU-only hosts, prefer CPU wheels for smaller installs:
+
+```powershell
+pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1+cpu torchaudio==2.5.1+cpu
+pip install demucs==4.0.1
+```
+
+For GPU acceleration, install CUDA-compatible `torch`/`torchaudio` wheels for your machine.
+
 ### 4) Configure Python binary (optional)
 
 If your default `python` command is not the venv/python you want, set:
@@ -364,11 +380,29 @@ You should get metrics including `bpm`, `key`, `scale`, `energy_score`, `mood_ta
 
 ---
 
+## 🧪 Test the stem API locally
+
+```powershell
+curl.exe -X POST "http://localhost:8090/api/stem-separate" `
+  -F "file=@C:\path\to\sample.mp3" `
+  -F "stems=vocals" `
+  -F "stems=drums" `
+  -F "format=wav" `
+  --output "sample_stems.zip"
+```
+
+Notes:
+- First run downloads the HT-Demucs model (~80MB).
+- CPU inference can take time for long tracks.
+
+---
+
 ## Input Validation Rules
 
 - Rejects missing file uploads (`400`)
 - Rejects unsupported formats (`400`)
 - Rejects oversized files >40MB (`413`) with actionable guidance
+- Stem uploads support up to 100MB (`/api/stem-separate`)
 
 ---
 
@@ -378,8 +412,10 @@ You should get metrics including `bpm`, `key`, `scale`, `energy_score`, `mood_ta
 wavecraft/
 ├── index.html
 ├── server.js
+├── requirements-stems.txt
 ├── scripts/
-│   └── vibe_analyzer.py
+│   ├── vibe_analyzer.py
+│   └── stem_separator.py
 └── README.md
 ```
 
