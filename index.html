@@ -989,6 +989,39 @@
    }
  }
 
+ function decodeHeaderFilename(value) {
+   if (!value) return '';
+   try {
+     return decodeURIComponent(value);
+   } catch (_) {
+     return value;
+   }
+ }
+
+ function getDownloadFileNameFromHeaders(resp) {
+   const contentDisposition = resp.headers.get('content-disposition') || '';
+   const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+   if (utf8Match && utf8Match[1]) {
+     return decodeHeaderFilename(utf8Match[1]);
+   }
+
+   const basicMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+   if (basicMatch && basicMatch[1]) {
+     return basicMatch[1];
+   }
+
+   return '';
+ }
+
+ function normalizeMp3FileName(name) {
+   const cleaned = (name || 'youtube_audio')
+     .replace(/[\\/:*?"<>|]+/g, ' ')
+     .replace(/\s+/g, ' ')
+     .trim();
+   const base = cleaned || 'youtube_audio';
+   return /\.mp3$/i.test(base) ? base : `${base}.mp3`;
+ }
+
  async function convertYouTubeToMp3() {
    const url = (document.getElementById('yt-url').value || '').trim();
    const quality = (document.getElementById('yt-quality').value || '320').replace(/[^\d]/g, '') || '320';
@@ -1024,17 +1057,20 @@
      }
 
      const blob = await resp.blob();
-     const dlUrl = window.URL.createObjectURL(blob);
+     const serverFileName = getDownloadFileNameFromHeaders(resp);
+     const fileName = normalizeMp3FileName(serverFileName || 'youtube_audio.mp3');
+     const downloadFile = new File([blob], fileName, { type: blob.type || 'audio/mpeg' });
+     const dlUrl = window.URL.createObjectURL(downloadFile);
      const a = document.createElement('a');
      a.href = dlUrl;
-     const cd = resp.headers.get('content-disposition') || '';
-     const match = cd.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
-     const fileName = decodeURIComponent((match && (match[1] || match[2])) || 'youtube_audio.mp3');
      a.download = fileName;
+     a.style.display = 'none';
      document.body.appendChild(a);
      a.click();
-     a.remove();
-     window.URL.revokeObjectURL(dlUrl);
+     setTimeout(() => {
+       window.URL.revokeObjectURL(dlUrl);
+       a.remove();
+     }, 15000);
 
      result.textContent = 'Download ready. MP3 saved to your downloads.';
    } catch (e) {
