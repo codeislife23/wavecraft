@@ -150,19 +150,104 @@ function convertToMp3(inputPath, outputPath, bitrateKbps = '320') {
   });
 }
 
-function getPythonBin() {
-  return process.platform === 'win32'
-    ? 'C:\\Users\\User\\AppData\\Local\\Microsoft\\WindowsApps\\python3.exe'
-    : 'python3';
+function getPythonCandidates() {
+  const candidates = [];
+  if (process.env.VIBE_PYTHON_BIN) {
+    candidates.push(process.env.VIBE_PYTHON_BIN);
+  }
+  if (process.platform === 'win32') {
+    candidates.push('python');
+    candidates.push('py');
+  } else {
+    candidates.push('python3');
+    candidates.push('python');
+  }
+  return candidates;
+}
+
+function getBundledYtDlpPath() {
+  try {
+    const pkgEntry = require.resolve('yt-dlp-exec');
+    const binName = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
+    return path.join(path.dirname(pkgEntry), '..', 'bin', binName);
+  } catch (_) {
+    return null;
+  }
+}
+
+function getYtDlpCandidates() {
+  const candidates = [];
+
+  if (process.env.YT_DLP_BIN) {
+    candidates.push({ command: process.env.YT_DLP_BIN, preArgs: [], label: 'YT_DLP_BIN' });
+  }
+
+  const bundledPath = getBundledYtDlpPath();
+  if (bundledPath && fs.existsSync(bundledPath)) {
+    candidates.push({ command: bundledPath, preArgs: [], label: 'bundled yt-dlp' });
+  }
+
+  candidates.push({ command: 'yt-dlp', preArgs: [], label: 'yt-dlp in PATH' });
+
+  for (const pythonBin of getPythonCandidates()) {
+    const preArgs = [];
+    if (pythonBin === 'py') {
+      preArgs.push('-3');
+    }
+    preArgs.push('-m', 'yt_dlp');
+    candidates.push({ command: pythonBin, preArgs, label: `${pythonBin} -m yt_dlp` });
+  }
+
+  return candidates;
+}
+
+function formatYtDlpError(attempts) {
+  const detail = (attempts || []).filter(Boolean).join(' | ');
+  if (/No module named yt_dlp/i.test(detail)) {
+    return `yt-dlp failed. Python module missing. ${detail}`;
+  }
+  if (/not recognized as the name|ENOENT/i.test(detail)) {
+    return `yt-dlp failed. No usable yt-dlp executable found. ${detail}`;
+  }
+  return detail ? `yt-dlp failed. ${detail}` : 'yt-dlp failed.';
+}
+
+function runYtDlp(moduleArgs, cwd) {
+  const candidates = getYtDlpCandidates();
+  const attempts = [];
+  const childEnv = process.platform === 'win32'
+    ? { ...process.env, TEMP: tmpUploadDir, TMP: tmpUploadDir }
+    : process.env;
+
+  for (const candidate of candidates) {
+    const run = spawnSync(candidate.command, [...candidate.preArgs, ...moduleArgs], {
+      cwd,
+      encoding: 'utf-8',
+      windowsHide: true,
+      maxBuffer: 10 * 1024 * 1024,
+      timeout: 30 * 1000,
+      env: childEnv,
+    });
+
+    if (run.error) {
+      attempts.push(`${candidate.label}: ${run.error.message}`);
+      continue;
+    }
+
+    if (run.status === 0) {
+      return run;
+    }
+
+    const output = (run.stderr || run.stdout || '').toString().trim();
+    attempts.push(`${candidate.label}: ${output || `exit code ${run.status}`}`);
+  }
+
+  throw new Error(formatYtDlpError(attempts));
 }
 
 function downloadViaYtDlp(url, outDir, titleBase) {
-  const py = getPythonBin();
-
   const outputTemplate = path.join(outDir, `${titleBase}_%(id)s.%(ext)s`);
   const args = [
-    '-m',
-    'yt_dlp',
     '--extract-audio',
     '--audio-format',
     'mp3',
@@ -176,10 +261,7 @@ function downloadViaYtDlp(url, outDir, titleBase) {
     url,
   ];
 
-  const run = spawnSync(py, args, { cwd: outDir, encoding: 'utf-8' });
-  if (run.status !== 0) {
-    throw new Error((run.stderr || run.stdout || 'yt-dlp failed').trim());
-  }
+  runYtDlp(args, outDir);
 
   const files = fs.readdirSync(outDir)
     .filter((f) => f.startsWith(titleBase) && f.toLowerCase().endsWith('.mp3'))
@@ -194,12 +276,8 @@ function downloadViaYtDlp(url, outDir, titleBase) {
 }
 
 function getYtPreviewViaYtDlp(url) {
-  const py = getPythonBin();
-  const args = ['-m', 'yt_dlp', '--dump-single-json', '--skip-download', '--no-playlist', url];
-  const run = spawnSync(py, args, { encoding: 'utf-8' });
-  if (run.status !== 0) {
-    throw new Error((run.stderr || run.stdout || 'yt-dlp metadata failed').trim());
-  }
+  const args = ['--dump-single-json', '--skip-download', '--no-playlist', url];
+  const run = runYtDlp(args, __dirname);
   const info = JSON.parse(run.stdout);
   return {
     title: info.title || 'Unknown title',
@@ -281,7 +359,11 @@ app.post('/api/ytmp3', async (req, res) => {
       cleanupFile(outputPath);
       // Fallback: yt-dlp path (more resilient to YouTube signature changes)
       const fallbackBase = `${Date.now()}_${title}`;
-      outputPath = downloadViaYtDlp(url, tmpUploadDir, fallbackBase);
+      try {
+        outputPath = downloadViaYtDlp(url, tmpUploadDir, fallbackBase);
+      } catch (fallbackErr) {
+        throw new Error(`ytdl-core failed: ${primaryErr.message} | ${fallbackErr.message}`);
+      }
       const finalName = path.basename(outputPath, path.extname(outputPath));
       downloadName = sanitizeFileName(finalName.replace(/^\d+_/, '')) || title;
     }
