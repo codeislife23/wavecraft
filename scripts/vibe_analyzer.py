@@ -4,6 +4,9 @@ import math
 import os
 import sys
 
+# Avoid numba cache/JIT issues in restricted runtime environments.
+os.environ.setdefault("NUMBA_DISABLE_JIT", "1")
+
 SUPPORTED_EXTENSIONS = {".mp3", ".wav", ".m4a", ".flac"}
 
 
