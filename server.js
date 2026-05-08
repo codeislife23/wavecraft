@@ -30,11 +30,12 @@ const allowedAudioMimes = new Set([
 ]);
 
 const VIBE_MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
+const STEM_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 const upload = multer({
   dest: tmpUploadDir,
   limits: {
-    fileSize: VIBE_MAX_UPLOAD_BYTES,
+    fileSize: STEM_MAX_UPLOAD_BYTES,
   },
 });
 
@@ -51,6 +52,14 @@ if (ffmpegPath) {
 
 app.use(express.static(__dirname));
 app.use(express.json());
+
+app.get('/api/stem-engines', (req, res) => {
+  try {
+    return res.json(getStemEngineStatus());
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'Could not inspect stem engines.' });
+  }
+});
 
 function isSupportedAudio(file) {
   if (!file) return false;
@@ -119,6 +128,101 @@ function runVibeAnalysis(audioFilePath) {
       resolve(parsed);
     });
   });
+}
+
+function cleanupDirectory(dirPath) {
+  if (!dirPath) return;
+  fs.rm(dirPath, { recursive: true, force: true }, () => {});
+}
+
+function runStemSeparation(audioFilePath, { stems, format, engine }) {
+  return new Promise((resolve, reject) => {
+    const separatorScript = path.join(__dirname, 'scripts', 'stem_separator.py');
+    const pythonBin = resolvePythonExecutable();
+    const jobDir = path.join(tmpUploadDir, `stem_job_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`);
+    fs.mkdirSync(jobDir, { recursive: true });
+
+    const child = spawn(pythonBin, [
+      separatorScript,
+      audioFilePath,
+      '--out-dir',
+      jobDir,
+      '--stems',
+      stems.join(','),
+      '--format',
+      format,
+      '--engine',
+      engine,
+    ], {
+      cwd: __dirname,
+      windowsHide: true,
+    });
+
+    let stdout = '';
+    let stderr = '';
+
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+
+    child.on('error', (error) => {
+      cleanupDirectory(jobDir);
+      reject(new Error(`Failed to run stem separator: ${error.message}`));
+    });
+
+    child.on('close', (code) => {
+      if (!stdout.trim()) {
+        cleanupDirectory(jobDir);
+        reject(new Error(`Stem separator returned no output. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(stdout);
+      } catch (e) {
+        cleanupDirectory(jobDir);
+        reject(new Error(`Stem separator returned invalid JSON. stderr: ${stderr || 'n/a'}`));
+        return;
+      }
+
+      if (code !== 0 || !parsed.ok) {
+        cleanupDirectory(jobDir);
+        const hint = parsed.install_hint ? ` ${parsed.install_hint}` : '';
+        const details = parsed.details ? ` ${JSON.stringify(parsed.details)}` : '';
+        const detail = parsed.stderr ? ` ${parsed.stderr}` : '';
+        reject(new Error(`${parsed.error || `Stem separation failed with code ${code}`}${hint}${details}${detail}`));
+        return;
+      }
+
+      resolve({ ...parsed, jobDir });
+    });
+  });
+}
+
+function getStemEngineStatus() {
+  const separatorScript = path.join(__dirname, 'scripts', 'stem_separator.py');
+  const pythonBin = resolvePythonExecutable();
+  const result = spawnSync(pythonBin, [separatorScript, '--status'], {
+    cwd: __dirname,
+    encoding: 'utf8',
+    timeout: 20000,
+    windowsHide: true,
+  });
+
+  if (result.error) {
+    throw new Error(`Could not inspect stem engines: ${result.error.message}`);
+  }
+
+  try {
+    return JSON.parse(result.stdout || '{}');
+  } catch (error) {
+    throw new Error(`Stem engine status returned invalid JSON: ${result.stderr || error.message}`);
+  }
 }
 
 function buildAcrSignature({ accessKey, accessSecret, timestamp }) {
@@ -386,6 +490,75 @@ app.post('/api/ytmp3', async (req, res) => {
   }
 });
 
+app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
+  let jobDir = null;
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Please upload an audio file to separate.',
+        guidance: 'Supported formats: MP3, WAV, M4A, FLAC.',
+      });
+    }
+
+    if (!isSupportedAudio(req.file)) {
+      cleanupFile(req.file.path);
+      return res.status(400).json({
+        ok: false,
+        error: 'Unsupported file type.',
+        guidance: 'Use one of: .mp3, .wav, .m4a, .flac',
+      });
+    }
+
+    if (req.file.size > STEM_MAX_UPLOAD_BYTES) {
+      cleanupFile(req.file.path);
+      return res.status(413).json({
+        ok: false,
+        error: 'File too large for stem separation.',
+        guidance: 'Please export or trim your file to under 100MB and try again.',
+      });
+    }
+
+    const requestedStems = (req.body?.stems || 'vocals,drums,bass,other')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => ['vocals', 'drums', 'bass', 'other', 'piano'].includes(s));
+
+    if (!requestedStems.length) {
+      cleanupFile(req.file.path);
+      return res.status(400).json({ ok: false, error: 'Select at least one stem.' });
+    }
+
+    const format = ['wav', 'mp3', 'flac'].includes((req.body?.format || '').toLowerCase())
+      ? req.body.format.toLowerCase()
+      : 'wav';
+
+    const engine = ['htdemucs', 'spleeter', 'both'].includes((req.body?.engine || '').toLowerCase())
+      ? req.body.engine.toLowerCase()
+      : 'htdemucs';
+
+    const result = await runStemSeparation(req.file.path, { stems: requestedStems, format, engine });
+    jobDir = result.jobDir;
+    cleanupFile(req.file.path);
+
+    const downloadName = `${sanitizeFileName(path.basename(req.file.originalname, path.extname(req.file.originalname)))}_stems.zip`;
+    return res.download(result.zip_path, downloadName, (err) => {
+      cleanupDirectory(jobDir);
+      if (err) {
+        console.error('Stem download error:', err.message);
+      }
+    });
+  } catch (err) {
+    cleanupFile(req.file?.path);
+    cleanupDirectory(jobDir);
+    return res.status(500).json({
+      ok: false,
+      error: err.message || 'Stem separation failed.',
+      guidance: 'HT-Demucs works on this server. Spleeter 2025 requires TensorFlow + AVX CPU support; use an AVX-capable host or expose AVX to this VM for piano separation.',
+    });
+  }
+});
+
 app.post('/api/vibe-analyze', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
@@ -423,8 +596,14 @@ app.post('/api/vibe-analyze', upload.single('file'), async (req, res) => {
       key: analysis.key,
       scale: analysis.scale,
       energy_score: analysis.energy_score,
+      danceability: analysis.danceability,
+      brightness: analysis.brightness,
+      loudness: analysis.loudness,
       mood_tags: analysis.mood_tags,
       genre_hints: analysis.genre_hints,
+      instrument_hints: analysis.instrument_hints,
+      sync_metadata: analysis.sync_metadata,
+      ai_tagger: analysis.ai_tagger,
       analysis_backend: analysis.analysis_backend,
       notes: analysis.notes,
       file: {

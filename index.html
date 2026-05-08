@@ -522,6 +522,26 @@
  letter-spacing: 0.08em;
  animation: popIn 0.3s ease;
  }
+ .vibe-meta-card {
+ background: rgba(255,255,255,0.03);
+ border: 1px solid var(--border);
+ border-radius: 10px;
+ padding: 12px;
+ margin-top: 14px;
+ }
+ .vibe-meta-title {
+ font-size: 11px;
+ letter-spacing: 0.15em;
+ color: var(--muted);
+ text-transform: uppercase;
+ margin-bottom: 8px;
+ }
+ .vibe-csv-row {
+ font-size: 11px;
+ line-height: 1.6;
+ color: var(--muted);
+ word-break: break-word;
+ }
  @keyframes popIn {
  from { transform: scale(0.7); opacity: 0; }
  to { transform: scale(1); opacity: 1; }
@@ -751,21 +771,31 @@
  <div class="field">
  <label>Select Stems to Isolate</label>
  <div class="stems-grid">
- <label class="stem-option"><input type="checkbox" checked> Vocals</label>
- <label class="stem-option"><input type="checkbox" checked> Drums</label>
- <label class="stem-option"><input type="checkbox"> Bass</label>
- <label class="stem-option"><input type="checkbox"> Melody / Other</label>
+ <label class="stem-option"><input type="checkbox" name="stem-choice" value="vocals" checked> Vocals</label>
+ <label class="stem-option"><input type="checkbox" name="stem-choice" value="drums" checked> Drums</label>
+ <label class="stem-option"><input type="checkbox" name="stem-choice" value="bass"> Bass</label>
+ <label class="stem-option"><input type="checkbox" name="stem-choice" value="other"> Melody / Other</label>
+ <label class="stem-option"><input type="checkbox" name="stem-choice" value="piano" id="stem-piano"> Piano (Spleeter)</label>
  </div>
  </div>
  <div class="field">
+ <label>Separation Engine</label>
+ <select id="stem-engine">
+ <option value="htdemucs">HT-Demucs — best quality default</option>
+ <option value="spleeter" id="stem-engine-spleeter">Spleeter 2025 — 5 stems incl. piano</option>
+ <option value="both" id="stem-engine-both">Run Both — comparison ZIP</option>
+ </select>
+ <div id="stem-engine-note" style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">The 2025 repo combines HT-Demucs with Spleeter. Piano requires Spleeter; HT-Demucs handles vocals/drums/bass/other.</div>
+ </div>
+ <div class="field">
  <label>Output Format</label>
- <select>
- <option>WAV (Lossless)</option>
- <option>MP3 320kbps</option>
- <option>FLAC</option>
+ <select id="stem-format">
+ <option value="wav">WAV (Lossless)</option>
+ <option value="mp3">MP3 320kbps</option>
+ <option value="flac">FLAC</option>
  </select>
  </div>
- <button class="btn-primary btn-green" onclick="simulateProcess('stem-btn', 'Separating stems...', 'Stems ready! Download links would appear here.')">
+ <button class="btn-primary btn-green" onclick="separateStems()">
  <span id="stem-btn">Separate Stems</span>
  </button>
  <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
@@ -844,6 +874,17 @@
  <div class="tags-output" id="vibe-tags"></div>
  <div style="margin-top:16px;font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Genre Hints</div>
  <div class="tags-output" id="vibe-genres"></div>
+ <div style="margin-top:16px;font-size:11px;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;">Instrument Hints</div>
+ <div class="tags-output" id="vibe-instruments"></div>
+ <div class="vibe-meta-card" id="vibe-sync-card" style="display:none;">
+ <div class="vibe-meta-title">Sync / Catalog Metadata</div>
+ <div class="tags-output" id="vibe-use-cases" style="margin-top:0;"></div>
+ <div class="vibe-csv-row" id="vibe-csv-row"></div>
+ </div>
+ <div class="vibe-meta-card" id="vibe-ai-card" style="display:none;">
+ <div class="vibe-meta-title">AI Tagger Engine</div>
+ <div class="vibe-csv-row" id="vibe-ai-status"></div>
+ </div>
  <div style="margin-top:16px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">ENERGY LEVEL</div>
  <div style="margin-top:8px;background:var(--surface);border-radius:4px;height:6px;overflow:hidden;border:1px solid var(--border)">
  <div id="vibe-energy" style="height:100%;background:var(--accent3);width:0%;transition:width 1.2s ease;border-radius:4px;"></div>
@@ -925,9 +966,117 @@
  });
 
  // STEM FILE HANDLER 
+ let selectedStemFile = null;
+
+ async function loadStemEngineStatus() {
+ const engineSelect = document.getElementById('stem-engine');
+ const spleeterOption = document.getElementById('stem-engine-spleeter');
+ const bothOption = document.getElementById('stem-engine-both');
+ const pianoOption = document.getElementById('stem-piano');
+ const note = document.getElementById('stem-engine-note');
+ if (!engineSelect || !spleeterOption || !bothOption || !pianoOption || !note) return;
+
+ try {
+ const resp = await fetch('/api/stem-engines');
+ const data = await resp.json();
+ const spleeter = data?.engines?.spleeter;
+ const available = Boolean(spleeter?.available);
+
+ spleeterOption.disabled = !available;
+ bothOption.disabled = !available;
+ pianoOption.disabled = !available;
+ if (!available && (engineSelect.value === 'spleeter' || engineSelect.value === 'both')) {
+ engineSelect.value = 'htdemucs';
+ }
+
+ if (available) {
+ note.textContent = 'HT-Demucs and Spleeter 2025 are available. Use Spleeter for piano; use HT-Demucs for best overall quality.';
+ note.style.color = 'var(--muted)';
+ } else {
+ note.textContent = `Spleeter 2025 is installed but unavailable here: ${spleeter?.reason || 'runtime check failed'} HT-Demucs is active.`;
+ note.style.color = 'var(--accent2)';
+ }
+ } catch (err) {
+ note.textContent = `Could not check Spleeter availability: ${err.message}`;
+ note.style.color = 'var(--accent2)';
+ }
+ }
+
+ document.addEventListener('DOMContentLoaded', loadStemEngineStatus);
+
  function handleStemFile(input) {
  if (input.files[0]) {
+ selectedStemFile = input.files[0];
  document.getElementById('stem-filename').textContent = ' ' + input.files[0].name;
+ }
+ }
+
+ async function separateStems() {
+ const btn = document.getElementById('stem-btn');
+ const result = document.getElementById('stem-result');
+ const format = document.getElementById('stem-format').value || 'wav';
+ const engine = document.getElementById('stem-engine').value || 'htdemucs';
+ const stems = Array.from(document.querySelectorAll('input[name="stem-choice"]:checked')).map(input => input.value);
+
+ if (!selectedStemFile) {
+ result.textContent = 'Please upload an audio file first.';
+ result.style.color = 'var(--accent2)';
+ return;
+ }
+
+ if (!stems.length) {
+ result.textContent = 'Select at least one stem to isolate.';
+ result.style.color = 'var(--accent2)';
+ return;
+ }
+
+ if (selectedStemFile.size > 100 * 1024 * 1024) {
+ result.textContent = 'File too large. Please trim/export under 100MB.';
+ result.style.color = 'var(--accent2)';
+ return;
+ }
+
+ btn.textContent = 'Separating stems...';
+ result.textContent = 'Running AI stem separation. This can take a few minutes for full songs.';
+ result.style.color = 'var(--muted)';
+
+ try {
+ const body = new FormData();
+ body.append('file', selectedStemFile, selectedStemFile.name);
+ body.append('stems', stems.join(','));
+ body.append('format', format);
+ body.append('engine', engine);
+
+ const resp = await fetch('/api/stem-separate', { method: 'POST', body });
+ const contentType = resp.headers.get('content-type') || '';
+
+ if (!resp.ok) {
+ let message = 'Stem separation failed.';
+ if (contentType.includes('application/json')) {
+ const data = await resp.json();
+ message = data.error || data.guidance || message;
+ }
+ throw new Error(message);
+ }
+
+ const blob = await resp.blob();
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ const baseName = (selectedStemFile.name || 'audio').replace(/\.[^.]+$/, '').replace(/[^a-z0-9_-]+/gi, '_');
+ a.href = url;
+ a.download = `${baseName}_stems.zip`;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ URL.revokeObjectURL(url);
+
+ result.textContent = 'Stems ready — ZIP download started.';
+ result.style.color = 'var(--accent)';
+ } catch (err) {
+ result.textContent = `Stem separation failed: ${err.message}`;
+ result.style.color = 'var(--accent2)';
+ } finally {
+ btn.textContent = 'Separate Stems';
  }
  }
 
@@ -1116,6 +1265,31 @@
  });
  }
 
+ function renderPlainTags(container, items) {
+ container.innerHTML = '';
+ (items || []).forEach((label, i) => {
+ const span = document.createElement('span');
+ span.className = 'vibe-tag';
+ const color = tagColors[i % tagColors.length];
+ span.textContent = label;
+ span.style.background = color + '18';
+ span.style.border = '1px solid ' + color + '44';
+ span.style.color = color;
+ container.appendChild(span);
+ });
+ }
+
+ function renderCsvRow(container, csvRow) {
+ if (!csvRow) {
+ container.textContent = '';
+ return;
+ }
+ container.innerHTML = Object.entries(csvRow)
+ .filter(([, value]) => value !== null && value !== undefined && String(value).trim() !== '')
+ .map(([key, value]) => `<strong style="color:var(--text);">${key}:</strong> ${value}`)
+ .join('<br>');
+ }
+
  async function generateVibeCheck() {
  const btn = document.getElementById('vibe-btn');
  const status = document.getElementById('vibe-status');
@@ -1166,17 +1340,38 @@
  const energyEl = document.getElementById('vibe-energy');
  const energyLabel = document.getElementById('vibe-energy-label');
  const metricsGrid = document.getElementById('vibe-metrics-grid');
+ const instrumentsEl = document.getElementById('vibe-instruments');
+ const syncCard = document.getElementById('vibe-sync-card');
+ const useCasesEl = document.getElementById('vibe-use-cases');
+ const csvRowEl = document.getElementById('vibe-csv-row');
+ const aiCard = document.getElementById('vibe-ai-card');
+ const aiStatus = document.getElementById('vibe-ai-status');
+ const score = Number(data.energy_score || 0);
 
  renderConfidenceTags(tagsEl, data.mood_tags, 'tag');
  renderConfidenceTags(genresEl, data.genre_hints, 'genre');
+ renderConfidenceTags(instrumentsEl, data.instrument_hints, 'instrument');
+ renderPlainTags(useCasesEl, data.sync_metadata?.use_cases || []);
+ renderCsvRow(csvRowEl, data.sync_metadata?.csv_row);
+ syncCard.style.display = data.sync_metadata ? 'block' : 'none';
+
+ const ai = data.ai_tagger || {};
+ aiCard.style.display = 'block';
+ aiStatus.textContent = ai.status === 'ok'
+ ? 'CLAP zero-shot tagging active. Heavy AI genre, mood, and instrument tags were included in this run.'
+ : ai.status === 'error'
+ ? `CLAP requested but unavailable, using Wavecraft local fallback. ${ai.error || ''}`
+ : 'Fast local metadata mode active. Set ENABLE_CLAP=1 on the server to enable heavyweight CLAP-style AI tagging from the integrated analyzer.';
 
  metricsGrid.innerHTML = `
  <div><div style="font-size:11px;color:var(--muted);">BPM</div><div style="margin-top:3px;">${data.bpm ?? '-'} </div></div>
  <div><div style="font-size:11px;color:var(--muted);">Key / Scale</div><div style="margin-top:3px;">${data.key || '-'} ${data.scale || ''}</div></div>
  <div><div style="font-size:11px;color:var(--muted);">Energy</div><div style="margin-top:3px;">${score}%</div></div>
+ <div><div style="font-size:11px;color:var(--muted);">Danceability</div><div style="margin-top:3px;">${Math.round(Number(data.danceability || 0) * 100)}%</div></div>
+ <div><div style="font-size:11px;color:var(--muted);">Brightness</div><div style="margin-top:3px;">${Math.round(Number(data.brightness || 0) * 100)}%</div></div>
+ <div><div style="font-size:11px;color:var(--muted);">Backend</div><div style="margin-top:3px;">${data.analysis_backend || '-'}</div></div>
  `;
 
- const score = Number(data.energy_score || 0);
  energyEl.style.width = `${score}%`;
  energyLabel.textContent = energyLabelFromScore(score);
  metricsWrap.style.display = 'block';
@@ -1331,7 +1526,3 @@
 </script>
 </body>
 </html>
-
-
-
-

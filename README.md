@@ -6,10 +6,12 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 
 ## 🎵 Features
 
-- **Stem Separator** (UI prototype)
-- **YouTube → MP3** (UI prototype)
-- **Music Vibe Checker** (**real backend integration**)
-- **Song Recognition** (ACRCloud-backed)
+- **Stem Separator** — real HT-Demucs backend with ZIP downloads
+  - Supports vocals, drums, bass, and other stems
+  - Optional Spleeter 5-stem runtime path for piano separation when the host CPU exposes AVX
+- **YouTube → MP3** — backend conversion with quality options
+- **Music Vibe Checker** — Python-backed mood, genre, instrument, and sync metadata analysis
+- **Song Recognition** — ACRCloud-backed upload/snippet identification
 
 ## 🚀 Tech Stack
 
@@ -18,8 +20,32 @@ A sleek, all-in-one web toolkit for music producers, DJs, and creators.
 - Audio analysis: Python (`scripts/vibe_analyzer.py`)
   - Primary: **Essentia**
   - Fallback: **librosa**
+- Stem separation: Python (`scripts/stem_separator.py`)
+  - Primary: **HT-Demucs**
+  - Optional: **Spleeter 5-stem** for piano-capable separation on AVX-capable CPUs
 
 > **⚠️ Note:** This project is built to be run on a **Linux server**. While some components may work on other platforms, the backend infrastructure and audio processing tools are optimized for Linux environments.
+
+## 🚀 Quick Start
+
+```bash
+npm install
+python3 -m pip install --user demucs librosa soundfile numpy
+cp .env.example .env # optional, needed for ACRCloud song recognition
+npm start
+```
+
+Open: `http://localhost:8090`
+
+### Stem Separator Notes
+
+HT-Demucs works on CPU and is the default engine. Spleeter 5-stem support is wired in, but TensorFlow/Spleeter requires AVX CPU instructions. On VMs that expose only SSE flags, Wavecraft disables Spleeter/Piano automatically and keeps HT-Demucs enabled.
+
+Engine status endpoint:
+
+```bash
+curl http://localhost:8090/api/stem-engines
+```
 
 ---
 
