@@ -31,6 +31,9 @@ const allowedAudioMimes = new Set([
 
 const VIBE_MAX_UPLOAD_BYTES = 40 * 1024 * 1024;
 const STEM_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+const STEM_ROUTE_TIMEOUT_MS = 30 * 60 * 1000;
+const STEM_PROGRESS_TTL_MS = 45 * 60 * 1000;
+const stemProgressJobs = new Map();
 
 const upload = multer({
   dest: tmpUploadDir,
@@ -53,12 +56,63 @@ if (ffmpegPath) {
 app.use(express.static(__dirname));
 app.use(express.json());
 
+function isValidJobId(value) {
+  return /^[a-zA-Z0-9_-]{8,80}$/.test(value || '');
+}
+
+function getStemJob(jobId) {
+  if (!isValidJobId(jobId)) return null;
+  return stemProgressJobs.get(jobId) || null;
+}
+
+function updateStemJob(jobId, patch) {
+  if (!isValidJobId(jobId)) return;
+  const existing = stemProgressJobs.get(jobId) || {
+    jobId,
+    percent: 0,
+    status: 'Starting stem separation...',
+    phase: 'queued',
+    startedAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  const nextPercent = Number.isFinite(patch.percent)
+    ? Math.max(existing.percent || 0, Math.min(100, Math.round(patch.percent)))
+    : existing.percent;
+
+  stemProgressJobs.set(jobId, {
+    ...existing,
+    ...patch,
+    percent: nextPercent,
+    updatedAt: Date.now(),
+  });
+}
+
+function finishStemJobLater(jobId) {
+  if (!isValidJobId(jobId)) return;
+  setTimeout(() => {
+    stemProgressJobs.delete(jobId);
+  }, STEM_PROGRESS_TTL_MS).unref?.();
+}
+
 app.get('/api/stem-engines', (req, res) => {
   try {
     return res.json(getStemEngineStatus());
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message || 'Could not inspect stem engines.' });
   }
+});
+
+app.get('/api/stem-progress/:jobId', (req, res) => {
+  const job = getStemJob(req.params.jobId);
+  if (!job) {
+    return res.status(404).json({
+      ok: false,
+      error: 'Progress is not available for this job yet.',
+    });
+  }
+
+  return res.json({ ok: true, ...job });
 });
 
 function isSupportedAudio(file) {
@@ -135,12 +189,19 @@ function cleanupDirectory(dirPath) {
   fs.rm(dirPath, { recursive: true, force: true }, () => {});
 }
 
-function runStemSeparation(audioFilePath, { stems, format, engine }) {
+function runStemSeparation(audioFilePath, { stems, format, engine, jobId, originalBaseName }) {
   return new Promise((resolve, reject) => {
     const separatorScript = path.join(__dirname, 'scripts', 'stem_separator.py');
     const pythonBin = resolvePythonExecutable();
     const jobDir = path.join(tmpUploadDir, `stem_job_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`);
     fs.mkdirSync(jobDir, { recursive: true });
+    const startedAt = Date.now();
+
+    updateStemJob(jobId, {
+      percent: 12,
+      phase: 'preparing',
+      status: 'Audio received. Preparing the stem engine...',
+    });
 
     const child = spawn(pythonBin, [
       separatorScript,
@@ -153,9 +214,28 @@ function runStemSeparation(audioFilePath, { stems, format, engine }) {
       format,
       '--engine',
       engine,
+      '--display-name',
+      originalBaseName,
     ], {
       cwd: __dirname,
       windowsHide: true,
+    });
+    const progressTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const estimatedSeparationMs = 10 * 60 * 1000;
+      const estimatedPercent = 18 + (elapsed / estimatedSeparationMs) * 72;
+      updateStemJob(jobId, {
+        percent: Math.min(92, estimatedPercent),
+        phase: 'separating',
+        status: 'AI stem separation is running. Keep this page open...',
+      });
+    }, 4000);
+    progressTimer.unref?.();
+
+    updateStemJob(jobId, {
+      percent: 18,
+      phase: 'separating',
+      status: 'AI stem separation started. Keep this page open...',
     });
 
     let stdout = '';
@@ -170,13 +250,33 @@ function runStemSeparation(audioFilePath, { stems, format, engine }) {
     });
 
     child.on('error', (error) => {
+      clearInterval(progressTimer);
       cleanupDirectory(jobDir);
+      updateStemJob(jobId, {
+        percent: 100,
+        phase: 'failed',
+        status: `Stem separation failed: ${error.message}`,
+        error: error.message,
+      });
       reject(new Error(`Failed to run stem separator: ${error.message}`));
     });
 
     child.on('close', (code) => {
+      clearInterval(progressTimer);
+      updateStemJob(jobId, {
+        percent: 94,
+        phase: 'packaging',
+        status: 'Separation finished. Packaging stems into a ZIP...',
+      });
+
       if (!stdout.trim()) {
         cleanupDirectory(jobDir);
+        updateStemJob(jobId, {
+          percent: 100,
+          phase: 'failed',
+          status: `Stem separator returned no output. stderr: ${stderr || 'n/a'}`,
+          error: stderr || 'Stem separator returned no output.',
+        });
         reject(new Error(`Stem separator returned no output. stderr: ${stderr || 'n/a'}`));
         return;
       }
@@ -186,6 +286,12 @@ function runStemSeparation(audioFilePath, { stems, format, engine }) {
         parsed = JSON.parse(stdout);
       } catch (e) {
         cleanupDirectory(jobDir);
+        updateStemJob(jobId, {
+          percent: 100,
+          phase: 'failed',
+          status: `Stem separator returned invalid JSON. stderr: ${stderr || 'n/a'}`,
+          error: stderr || 'Stem separator returned invalid JSON.',
+        });
         reject(new Error(`Stem separator returned invalid JSON. stderr: ${stderr || 'n/a'}`));
         return;
       }
@@ -195,10 +301,22 @@ function runStemSeparation(audioFilePath, { stems, format, engine }) {
         const hint = parsed.install_hint ? ` ${parsed.install_hint}` : '';
         const details = parsed.details ? ` ${JSON.stringify(parsed.details)}` : '';
         const detail = parsed.stderr ? ` ${parsed.stderr}` : '';
-        reject(new Error(`${parsed.error || `Stem separation failed with code ${code}`}${hint}${details}${detail}`));
+        const errorMessage = `${parsed.error || `Stem separation failed with code ${code}`}${hint}${details}${detail}`;
+        updateStemJob(jobId, {
+          percent: 100,
+          phase: 'failed',
+          status: `Stem separation failed: ${parsed.error || `exit code ${code}`}`,
+          error: errorMessage,
+        });
+        reject(new Error(errorMessage));
         return;
       }
 
+      updateStemJob(jobId, {
+        percent: 98,
+        phase: 'ready',
+        status: 'ZIP is ready. Starting download...',
+      });
       resolve({ ...parsed, jobDir });
     });
   });
@@ -491,9 +609,25 @@ app.post('/api/ytmp3', async (req, res) => {
 });
 
 app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
+  req.setTimeout(STEM_ROUTE_TIMEOUT_MS);
+  res.setTimeout(STEM_ROUTE_TIMEOUT_MS);
+
   let jobDir = null;
+  const jobId = isValidJobId(req.body?.stemJobId) ? req.body.stemJobId : null;
   try {
+    updateStemJob(jobId, {
+      percent: 6,
+      phase: 'uploaded',
+      status: 'Upload received. Checking the audio file...',
+    });
+
     if (!req.file) {
+      updateStemJob(jobId, {
+        percent: 100,
+        phase: 'failed',
+        status: 'Please upload an audio file to separate.',
+        error: 'Please upload an audio file to separate.',
+      });
       return res.status(400).json({
         ok: false,
         error: 'Please upload an audio file to separate.',
@@ -503,6 +637,12 @@ app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
 
     if (!isSupportedAudio(req.file)) {
       cleanupFile(req.file.path);
+      updateStemJob(jobId, {
+        percent: 100,
+        phase: 'failed',
+        status: 'Unsupported file type.',
+        error: 'Unsupported file type.',
+      });
       return res.status(400).json({
         ok: false,
         error: 'Unsupported file type.',
@@ -512,6 +652,12 @@ app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
 
     if (req.file.size > STEM_MAX_UPLOAD_BYTES) {
       cleanupFile(req.file.path);
+      updateStemJob(jobId, {
+        percent: 100,
+        phase: 'failed',
+        status: 'File too large for stem separation.',
+        error: 'File too large for stem separation.',
+      });
       return res.status(413).json({
         ok: false,
         error: 'File too large for stem separation.',
@@ -526,6 +672,12 @@ app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
 
     if (!requestedStems.length) {
       cleanupFile(req.file.path);
+      updateStemJob(jobId, {
+        percent: 100,
+        phase: 'failed',
+        status: 'Select at least one stem.',
+        error: 'Select at least one stem.',
+      });
       return res.status(400).json({ ok: false, error: 'Select at least one stem.' });
     }
 
@@ -537,20 +689,41 @@ app.post('/api/stem-separate', upload.single('file'), async (req, res) => {
       ? req.body.engine.toLowerCase()
       : 'htdemucs';
 
-    const result = await runStemSeparation(req.file.path, { stems: requestedStems, format, engine });
+    const originalBaseName = sanitizeFileName(path.basename(req.file.originalname, path.extname(req.file.originalname)));
+    const result = await runStemSeparation(req.file.path, { stems: requestedStems, format, engine, jobId, originalBaseName });
     jobDir = result.jobDir;
     cleanupFile(req.file.path);
 
-    const downloadName = `${sanitizeFileName(path.basename(req.file.originalname, path.extname(req.file.originalname)))}_stems.zip`;
+    const downloadName = `${originalBaseName}_stems.zip`;
     return res.download(result.zip_path, downloadName, (err) => {
       cleanupDirectory(jobDir);
       if (err) {
         console.error('Stem download error:', err.message);
+        updateStemJob(jobId, {
+          percent: 100,
+          phase: 'download-aborted',
+          status: 'The stems were created, but the browser download was interrupted.',
+          error: err.message,
+        });
+      } else {
+        updateStemJob(jobId, {
+          percent: 100,
+          phase: 'complete',
+          status: 'Complete. ZIP download started.',
+        });
       }
+      finishStemJobLater(jobId);
     });
   } catch (err) {
     cleanupFile(req.file?.path);
     cleanupDirectory(jobDir);
+    updateStemJob(jobId, {
+      percent: 100,
+      phase: 'failed',
+      status: `Stem separation failed: ${err.message || 'unknown error'}`,
+      error: err.message || 'Stem separation failed.',
+    });
+    finishStemJobLater(jobId);
     return res.status(500).json({
       ok: false,
       error: err.message || 'Stem separation failed.',
@@ -735,6 +908,9 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Wavecraft running on http://localhost:${PORT}`);
 });
+
+server.requestTimeout = STEM_ROUTE_TIMEOUT_MS;
+server.headersTimeout = STEM_ROUTE_TIMEOUT_MS + 5000;

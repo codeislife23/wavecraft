@@ -507,6 +507,56 @@
  .btn-purple { background: var(--accent3); color: #fff; }
  .btn-yellow { background: var(--accent4); color: #000; }
 
+ .progress-panel {
+ display: none;
+ margin-top: 14px;
+ background: rgba(255,255,255,0.03);
+ border: 1px solid var(--border);
+ border-radius: 8px;
+ padding: 12px;
+ }
+ .progress-panel.active { display: block; }
+ .progress-topline {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ margin-bottom: 8px;
+ }
+ .progress-percent {
+ font-family: 'Syne', sans-serif;
+ font-size: 22px;
+ font-weight: 800;
+ color: var(--accent);
+ line-height: 1;
+ }
+ .progress-status {
+ font-size: 11px;
+ color: var(--muted);
+ line-height: 1.5;
+ text-align: right;
+ }
+ .progress-track {
+ height: 8px;
+ background: var(--surface);
+ border: 1px solid var(--border);
+ border-radius: 999px;
+ overflow: hidden;
+ }
+ .progress-fill {
+ width: 0%;
+ height: 100%;
+ background: linear-gradient(90deg, var(--accent), var(--accent3));
+ border-radius: inherit;
+ transition: width 0.45s ease;
+ }
+ .progress-eta {
+ margin-top: 8px;
+ font-size: 11px;
+ color: var(--muted);
+ letter-spacing: 0.04em;
+ }
+
  /* Tags output */
  .tags-output {
  display: flex;
@@ -798,6 +848,16 @@
  <button class="btn-primary btn-green" onclick="separateStems()">
  <span id="stem-btn">Separate Stems</span>
  </button>
+ <div class="progress-panel" id="stem-progress-panel" aria-live="polite">
+ <div class="progress-topline">
+ <div class="progress-percent" id="stem-progress-percent">0%</div>
+ <div class="progress-status" id="stem-progress-status">Waiting to start...</div>
+ </div>
+ <div class="progress-track">
+ <div class="progress-fill" id="stem-progress-fill"></div>
+ </div>
+ <div class="progress-eta" id="stem-progress-eta">ETA will appear after processing starts.</div>
+ </div>
  <div id="stem-result" style="margin-top:14px;font-size:12px;color:var(--accent);"></div>
  </div>
  </div>
@@ -967,6 +1027,8 @@
 
  // STEM FILE HANDLER 
  let selectedStemFile = null;
+ let stemProgressTimer = null;
+ let stemProgressStartedAt = 0;
 
  async function loadStemEngineStatus() {
  const engineSelect = document.getElementById('stem-engine');
@@ -1011,6 +1073,80 @@
  }
  }
 
+ function createStemJobId() {
+ const browserCrypto = window.crypto || window.msCrypto;
+ const randomPart = browserCrypto?.randomUUID ? browserCrypto.randomUUID() : `${Date.now()}_${Math.random().toString(16).slice(2)}`;
+ return `stem_${randomPart.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+ }
+
+ function formatStemEta(percent) {
+ if (!stemProgressStartedAt || percent < 8 || percent >= 98) return '';
+ const elapsedSeconds = Math.max(1, Math.round((Date.now() - stemProgressStartedAt) / 1000));
+ const remainingSeconds = Math.max(0, Math.round((elapsedSeconds / Math.max(percent, 1)) * (100 - percent)));
+ const minutes = Math.floor(remainingSeconds / 60);
+ const seconds = remainingSeconds % 60;
+ if (minutes > 0) return `About ${minutes}m ${seconds.toString().padStart(2, '0')}s left`;
+ return `About ${seconds}s left`;
+ }
+
+ function setStemProgress(percent, status, phase) {
+ const panel = document.getElementById('stem-progress-panel');
+ const percentEl = document.getElementById('stem-progress-percent');
+ const statusEl = document.getElementById('stem-progress-status');
+ const fillEl = document.getElementById('stem-progress-fill');
+ const etaEl = document.getElementById('stem-progress-eta');
+ const clamped = Math.max(0, Math.min(100, Math.round(percent || 0)));
+
+ panel.classList.add('active');
+ percentEl.textContent = `${clamped}%`;
+ statusEl.textContent = status || 'Working...';
+ fillEl.style.width = `${clamped}%`;
+
+ const eta = formatStemEta(clamped);
+ if (phase === 'complete') {
+ etaEl.textContent = '100% complete. Download starting now.';
+ } else if (phase === 'failed' || phase === 'download-aborted') {
+ etaEl.textContent = 'Stopped before completion.';
+ } else if (eta) {
+ etaEl.textContent = eta;
+ } else {
+ etaEl.textContent = 'Preparing countdown...';
+ }
+ }
+
+ function stopStemProgressPolling() {
+ if (stemProgressTimer) {
+ clearInterval(stemProgressTimer);
+ stemProgressTimer = null;
+ }
+ }
+
+ function startStemProgressPolling(jobId) {
+ stopStemProgressPolling();
+ stemProgressStartedAt = Date.now();
+ setStemProgress(2, 'Uploading audio to Wavecraft...', 'uploading');
+
+ stemProgressTimer = setInterval(async () => {
+ try {
+ const resp = await fetch(`/api/stem-progress/${encodeURIComponent(jobId)}`, { cache: 'no-store' });
+ if (resp.status === 404) {
+ setStemProgress(4, 'Upload is still transferring...', 'uploading');
+ return;
+ }
+
+ const data = await resp.json();
+ if (!resp.ok || !data.ok) return;
+
+ setStemProgress(data.percent, data.status, data.phase);
+ if (['complete', 'failed', 'download-aborted'].includes(data.phase)) {
+ stopStemProgressPolling();
+ }
+ } catch (_) {
+ setStemProgress(4, 'Still working. Reconnecting to progress status...', 'polling');
+ }
+ }, 2000);
+ }
+
  async function separateStems() {
  const btn = document.getElementById('stem-btn');
  const result = document.getElementById('stem-result');
@@ -1036,8 +1172,11 @@
  return;
  }
 
+ const stemJobId = createStemJobId();
+ startStemProgressPolling(stemJobId);
+
  btn.textContent = 'Separating stems...';
- result.textContent = 'Running AI stem separation. This can take a few minutes for full songs.';
+ result.textContent = 'Running AI stem separation. Watch the completion counter above.';
  result.style.color = 'var(--muted)';
 
  try {
@@ -1046,6 +1185,7 @@
  body.append('stems', stems.join(','));
  body.append('format', format);
  body.append('engine', engine);
+ body.append('stemJobId', stemJobId);
 
  const resp = await fetch('/api/stem-separate', { method: 'POST', body });
  const contentType = resp.headers.get('content-type') || '';
@@ -1070,12 +1210,15 @@
  a.remove();
  URL.revokeObjectURL(url);
 
+ setStemProgress(100, 'Complete. ZIP download started.', 'complete');
  result.textContent = 'Stems ready — ZIP download started.';
  result.style.color = 'var(--accent)';
  } catch (err) {
+ setStemProgress(100, `Stem separation failed: ${err.message}`, 'failed');
  result.textContent = `Stem separation failed: ${err.message}`;
  result.style.color = 'var(--accent2)';
  } finally {
+ stopStemProgressPolling();
  btn.textContent = 'Separate Stems';
  }
  }

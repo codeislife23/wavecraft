@@ -139,7 +139,7 @@ def find_track_output(root, model_name, input_path):
     return None
 
 
-def run_demucs(input_path, out_dir, requested, output_format, model_name):
+def run_demucs(input_path, out_dir, requested, output_format, model_name, display_name):
     demucs_cmd = demucs_available()
     if not demucs_cmd:
         return {
@@ -180,7 +180,7 @@ def run_demucs(input_path, out_dir, requested, output_format, model_name):
 
     copied = []
     ext = ".mp3" if output_format == "mp3" else ".flac" if output_format == "flac" else ".wav"
-    base = safe_name(input_path.stem)
+    base = safe_name(display_name or input_path.stem)
     for stem in requested:
         if stem not in DEMUCS_STEMS:
             continue
@@ -188,14 +188,14 @@ def run_demucs(input_path, out_dir, requested, output_format, model_name):
         if not source.exists() and output_format != "wav":
             source = track_dir / f"{stem}.wav"
         if source.exists():
-            dest = package_dir / f"htdemucs_{base}_{stem}{source.suffix}"
+            dest = package_dir / f"{base}_{stem}{source.suffix}"
             shutil.copy2(source, dest)
             copied.append((stem, dest))
 
     return {"ok": bool(copied), "engine": "htdemucs", "files": copied, "error": "Selected HT-Demucs stems were not produced." if not copied else None}
 
 
-def run_spleeter(input_path, out_dir, requested):
+def run_spleeter(input_path, out_dir, requested, display_name):
     spleeter_cmd = spleeter_available()
     if not spleeter_cmd:
         return {
@@ -241,13 +241,13 @@ def run_spleeter(input_path, out_dir, requested):
         return {"ok": False, "engine": "spleeter-5stems", "error": "Spleeter finished but no output stems were found."}
 
     copied = []
-    base = safe_name(input_path.stem)
+    base = safe_name(display_name or input_path.stem)
     for stem in requested:
         if stem not in SPLEETER_STEMS:
             continue
         source = track_dir / f"{stem}.wav"
         if source.exists():
-            dest = package_dir / f"spleeter_{base}_{stem}.wav"
+            dest = package_dir / f"{base}_{stem}.wav"
             shutil.copy2(source, dest)
             copied.append((stem, dest))
 
@@ -265,6 +265,7 @@ def main():
     parser.add_argument("--format", choices=["wav", "mp3", "flac"], default="wav")
     parser.add_argument("--model", default=os.getenv("DEMUCS_MODEL", "htdemucs"))
     parser.add_argument("--engine", choices=["htdemucs", "spleeter", "both"], default=os.getenv("STEM_ENGINE", "htdemucs"))
+    parser.add_argument("--display-name", default="")
     args = parser.parse_args()
 
     input_path = Path(args.input).resolve()
@@ -279,16 +280,17 @@ def main():
 
     out_dir = Path(args.out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    display_name = safe_name(args.display_name or input_path.stem)
 
     results = []
     if args.engine in {"htdemucs", "both"}:
         demucs_requested = [s for s in requested if s in DEMUCS_STEMS]
         if demucs_requested:
-            results.append(run_demucs(input_path, out_dir, demucs_requested, args.format, args.model))
+            results.append(run_demucs(input_path, out_dir, demucs_requested, args.format, args.model, display_name))
     if args.engine in {"spleeter", "both"}:
         spleeter_requested = [s for s in requested if s in SPLEETER_STEMS]
         if spleeter_requested:
-            results.append(run_spleeter(input_path, out_dir, spleeter_requested))
+            results.append(run_spleeter(input_path, out_dir, spleeter_requested, display_name))
 
     copied = []
     errors = []
@@ -303,7 +305,7 @@ def main():
     if not copied:
         emit({"ok": False, "error": "No selected stems were produced.", "engines": engines, "details": errors}, 7)
 
-    base = safe_name(input_path.stem)
+    base = display_name
     zip_path = out_dir / f"{base}_stems.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for _, file_path in copied:
